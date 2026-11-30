@@ -71,7 +71,14 @@ async function db(env) {
 // Envoi vers le script Google : Sheet des contacts, codes de connexion, e-mails de vente
 const google = (env, payload) => (env.LEADS_URL && env.LEADS_TOKEN
   ? fetch(env.LEADS_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'follow', body: JSON.stringify({ token: env.LEADS_TOKEN, date: new Date().toISOString(), ...payload }) })
-    .then((r) => r.json().catch(() => ({}))).catch((e) => { console.log('Script Google injoignable', String(e)); return {}; })
+    .then(async (r) => {
+      const t = await r.text();
+      try {
+        const d = JSON.parse(t);
+        if (d.ok !== true) console.log('Script Google : refus (jeton LEADS_TOKEN différent du JETON du script déployé ?)', payload.type, t.slice(0, 200));
+        return d;
+      } catch { console.log('Script Google : réponse inattendue (URL /exec, accès « Tout le monde » ?)', payload.type, r.status, t.slice(0, 200)); return {}; }
+    }).catch((e) => { console.log('Script Google injoignable', payload.type, String(e)); return {}; })
   : Promise.resolve({ skipped: true }));
 
 async function account(req, env) {
