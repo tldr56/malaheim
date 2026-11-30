@@ -29,7 +29,7 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
       </form>
       <form id="ac-cf" class="ac-card" novalidate hidden>
         <h2>Votre code</h2>
-        <p>Un code vient de partir à <b id="ac-sent"></b>. Il est valable 15 minutes.</p>
+        <p>Un code vient de partir à <b id="ac-sent"></b>. Il est valable 15 minutes. Rien reçu d’ici une minute ? Regardez dans vos courriers indésirables.</p>
         <label for="ac-code">Code reçu par e-mail</label><input id="ac-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="ac-code" />
         <button type="submit" class="ac-btn">Me connecter</button>
         <p class="ac-err" id="ac-cmsg" role="status"></p>
