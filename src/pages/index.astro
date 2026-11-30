@@ -515,7 +515,7 @@ const jsonLd = {
   /* La scène : un objet noir, comme un produit posé */
   .stage { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; padding: 36px; border-radius: 36px; background: #000; color: #fff; animation: zoom 1.6s var(--ease) .25s both; }
   .glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-  .glow i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; }
+  .glow i { position: absolute; border-radius: 50%; opacity: .55; }
   .glow i:nth-child(1) { width: 620px; height: 620px; right: -120px; top: -220px; background: radial-gradient(circle, #2448f5 0%, transparent 65%); animation: drift 18s ease-in-out infinite alternate; }
   .glow i:nth-child(2) { width: 520px; height: 520px; left: 20%; bottom: -320px; background: radial-gradient(circle, #6a3df0 0%, transparent 65%); opacity: .35; animation: drift 22s ease-in-out infinite alternate-reverse; }
   @keyframes drift { to { transform: translate(-80px, 60px) scale(1.15); } }
@@ -538,7 +538,7 @@ const jsonLd = {
   @keyframes fadein { to { opacity: 1; } }
   .pk { fill: #a9b8ff; }
   .node { cursor: pointer; opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .9s var(--ease) both; }
-  @keyframes pop { from { opacity: 0; transform: scale(.86); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes pop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
   .nd-box { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.16); stroke-width: 1; transition: fill .45s, stroke .45s; }
   .nd-pulse { fill: none; stroke: #8ea0ff; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
   .nd-code { fill: #fff; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }

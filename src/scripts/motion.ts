@@ -71,9 +71,9 @@ function counters() {
 const GLOW = '.sx-tile, .tr-q, .tf-c, .hero-prices li, .kitband, .decide, .step, .kt-step, .kt-forget, .done-c, .card-lift, .kt-buy';
 function glow() {
   if (reduce || !matchMedia('(hover: hover)').matches) return;
-  document.querySelectorAll<HTMLElement>(GLOW).forEach((el) => el.classList.add('glow'));
+  document.querySelectorAll<HTMLElement>(GLOW).forEach((el) => el.classList.add('mlh-hl'));
   document.addEventListener('pointermove', (e) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('.glow'); if (!el) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.mlh-hl'); if (!el) return;
     const r = el.getBoundingClientRect();
     el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
   }, { passive: true });
