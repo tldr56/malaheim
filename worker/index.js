@@ -297,7 +297,7 @@ async function checkout(req, env) {
 }
 
 // Applique un paiement une seule fois, qu'il arrive par la page de retour ou par le webhook
-async function apply(env, s, origin) {
+async function apply(env, s, origin, ctx) {
   if (s.payment_status !== 'paid') return { ok: false, error: 'Paiement non confirmé.' };
   const md = s.metadata || {}; const email = md.email; const product = PRODUCTS[md.product] ? md.product : 'credit';
   const D = await db(env); const now = Date.now();
@@ -315,15 +315,17 @@ async function apply(env, s, origin) {
       }
     }
     const a = await D.prepare('SELECT * FROM accounts WHERE email = ?').bind(email).first();
-    await google(env, {
+    // Ligne « Ventes » et e-mails en arrière-plan : la réponse à Stripe ou au client n'attend pas Google
+    const send = google(env, {
       type: 'achat', session: s.id, ref: s.id.slice(-8).toUpperCase(), email, name: a ? a.name : '', company: a ? a.company : '',
       code: PRODUCTS[product].name, amount: (s.amount_total || 0) / 100, link: `${origin}/compte/`,
     });
+    if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send;
   }
   return { ok: true, product, fresh, sim: md.sim || '' };
 }
 
-async function confirm(req, env) {
+async function confirm(req, env, ctx) {
   const id = new URL(req.url).searchParams.get('session_id') || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return json({ ok: false, error: 'Référence invalide.' }, 400);
   if (!env.STRIPE_SECRET_KEY) return json({ ok: false, error: 'Paiement non configuré.' }, 503);
@@ -331,10 +333,10 @@ async function confirm(req, env) {
   const r = await stripe(env, `checkout/sessions/${id}`); const s = await r.json().catch(() => ({}));
   if (!r.ok) return json({ ok: false, error: 'Paiement introuvable.' }, 404);
   if (a && s.metadata && s.metadata.email !== a.email) return json({ ok: false, error: 'Ce paiement appartient à un autre compte.' }, 403);
-  return json(await apply(env, s, new URL(req.url).origin));
+  return json(await apply(env, s, new URL(req.url).origin, ctx));
 }
 
-async function webhook(req, env) {
+async function webhook(req, env, ctx) {
   if (!env.STRIPE_WEBHOOK_SECRET) return json({ ok: false }, 404);
   const raw = await req.text(); const sig = req.headers.get('stripe-signature') || '';
   // En-tête : t=horodatage, v1=signature (plusieurs v1 possibles pendant un renouvellement du secret)
@@ -348,7 +350,7 @@ async function webhook(req, env) {
   if (!v1s.some((v) => same(mac, v))) return json({ ok: false }, 400);
   const ev = JSON.parse(raw);
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
-    const r = await apply(env, ev.data.object, new URL(req.url).origin);
+    const r = await apply(env, ev.data.object, new URL(req.url).origin, ctx);
     if (!r.ok) console.log('Webhook Stripe sans livraison', ev.type, ev.data.object.id, r.error);
   }
   return json({ ok: true });
@@ -385,11 +387,11 @@ const ROUTES = {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const route = ROUTES[url.pathname];
     if (route) {
-      try { return await route(request, env); } catch (e) { console.log('Erreur API', url.pathname, String(e && e.stack || e)); return json({ ok: false, error: 'Service momentanément indisponible.' }, 500); }
+      try { return await route(request, env, ctx); } catch (e) { console.log('Erreur API', url.pathname, String(e && e.stack || e)); return json({ ok: false, error: 'Service momentanément indisponible.' }, 500); }
     }
     return env.ASSETS.fetch(request);
   },
