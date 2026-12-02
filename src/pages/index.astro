@@ -31,6 +31,7 @@ const short: Record<string, string> = {
   'sop-planification': "J'ai des ruptures et des surstocks en même temps",
   'donnees-pilotage': 'Mes données sont fausses, chacun a ses propres chiffres',
 };
+const PERF = new Set(['sop-planification', 'donnees-pilotage']);
 const pains = [...SOFTWARE.map((s) => ({ slug: s.slug, code: s.code, t: short[s.slug] })), { slug: 'autre', code: '?', t: "J'ai plusieurs problèmes, ou je ne sais pas par où commencer" }];
 
 // La chaîne logistique animée : chaque étape correspond à un logiciel
@@ -177,7 +178,9 @@ const jsonLd = {
                   </dl>
                   <a class="ans-adj" href="#simus"><span data-k="note">Profil type.</span> Ajuster à vos volumes</a>
                   <a class="btn btn-gold ans-cta" href={`/kits/${k.page}/`}>Le kit {s.code}, {SITE.kitPrice}</a>
-                  <p class="ans-more"><a href={bookHref}>Parler 30 min à un expert</a> ou <a href={`/logiciels/${s.slug}/`}>lire le guide</a></p>
+                  {PERF.has(s.slug)
+                    ? <p class="ans-more ans-perf">Le logiciel n’est peut-être pas le premier levier : <a href="/performance/#diagnostic">diagnostic de performance gratuit</a></p>
+                    : <p class="ans-more"><a href={bookHref}>Parler 30 min à un expert</a> ou <a href={`/logiciels/${s.slug}/`}>lire le guide</a></p>}
                 </div>
               );
             })}
@@ -187,13 +190,33 @@ const jsonLd = {
                 <span class="lbl-ref"><Fragment set:html={bars('appel')} /><span>30 min, gratuit</span></span>
               </div>
               <span class="ans-t">Plusieurs problèmes à la fois, c'est le cas le plus courant</span>
-              <p class="ans-d">En 30 minutes, on identifie ce qui coûte le plus cher et le premier chantier à lancer.</p>
-              <a class="btn btn-gold ans-cta" href={bookHref}>Réserver l'appel gratuit</a>
-              <p class="ans-more"><a href="/conseil/">Voir le conseil</a></p>
+              <p class="ans-d">Le diagnostic de performance mesure vos quatre leviers et chiffre ce que chacun peut rapporter. Trois minutes, gratuit.</p>
+              <a class="btn btn-gold ans-cta" href="/performance/#diagnostic">Faire le diagnostic</a>
+              <p class="ans-more"><a href={bookHref}>Ou parler 30 min à un expert</a></p>
             </div>
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="door2" aria-labelledby="titre-perf-door">
+    <div class="wrap">
+      <a class="pdoor sr-up" href="/performance/">
+        <div class="d2-txt">
+          <p class="d2-k">Pas encore de projet logiciel ?</p>
+          <h2 id="titre-perf-door" class="d2-t">Commencez par la performance.</h2>
+          <p class="d2-d">S&amp;OP, stocks, production, logistique : mesurez votre maturité et chiffrez ce que chaque levier peut rapporter, sur 1 000 scénarios. Trois minutes, gratuit.</p>
+          <ul class="d2-l"><li>S&amp;OP</li><li>Stocks</li><li>Production</li><li>Logistique</li></ul>
+          <span class="btn btn-light d2-btn">Faire le diagnostic</span>
+        </div>
+        <svg class="d2-viz" viewBox="-130 -130 260 260" aria-hidden="true">
+          <polygon points="0,-110 110,0 0,110 -110,0" class="d2-g" /><polygon points="0,-82 82,0 0,82 -82,0" class="d2-g" /><polygon points="0,-55 55,0 0,55 -55,0" class="d2-g" />
+          <polygon points="0,-94 88,0 0,70 -96,0" class="d2-tg" />
+          <polygon points="0,-40 52,0 0,62 -46,0" class="d2-p" />
+          <text x="0" y="-118" text-anchor="middle">S&amp;OP</text><text x="118" y="5">Stocks</text><text x="0" y="128" text-anchor="middle">Production</text><text x="-118" y="5" text-anchor="end">Logistique</text>
+        </svg>
+      </a>
     </div>
   </section>
 
@@ -719,6 +742,26 @@ const jsonLd = {
   .faq-more { margin: 32px 0 0; text-align: center; color: var(--muted); }
 
   /* Fin */
+  .door2 { padding-block: 24px 8px; }
+  .pdoor { display: grid; grid-template-columns: 1.2fr .8fr; align-items: center; gap: 24px; padding: 48px 52px; border-radius: 36px; color: #fff; text-decoration: none !important; overflow: hidden;
+    background: radial-gradient(700px 420px at 100% 50%, rgba(36,72,245,.5), transparent 65%), #000; transition: transform .6s var(--ease); }
+  .pdoor:hover { transform: scale(1.008); color: #fff; }
+  .d2-txt { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .d2-k { margin: 0; font-size: 17px; font-weight: 600; color: #8fa2ff; }
+  .d2-t { margin: 0; color: #fff; font-size: clamp(32px, 4vw, 54px); line-height: 1.05; letter-spacing: -0.045em; }
+  .d2-d { margin: 0; color: rgba(255,255,255,.72); font-size: 18px; line-height: 1.5; max-width: 32em; }
+  .d2-l { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .d2-l li { padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 13.5px; font-weight: 600; }
+  .d2-btn { background: #fff; color: #000; }
+  .d2-viz { width: 100%; max-width: 340px; justify-self: center; overflow: visible; }
+  .d2-viz text { fill: rgba(255,255,255,.8); font-size: 13px; font-weight: 650; }
+  .d2-g { fill: none; stroke: rgba(255,255,255,.14); }
+  .d2-tg { fill: rgba(94,224,160,.12); stroke: #5ee0a0; stroke-width: 1.5; stroke-dasharray: 4 5; }
+  .d2-p { fill: rgba(36,72,245,.45); stroke: #8fa2ff; stroke-width: 2.5; stroke-linejoin: round; transform-origin: 0 0; filter: drop-shadow(0 0 16px rgba(36,72,245,.7)); }
+  @media (prefers-reduced-motion: no-preference) { .d2-p { animation: d2b 4s var(--ease) infinite; } }
+  @keyframes d2b { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35, 1.2); } }
+  .ans-perf a { font-weight: 600; }
+  @media (max-width: 860px) { .pdoor { grid-template-columns: 1fr; padding: 32px 26px; } .d2-viz { max-width: 260px; } }
   .final { padding-block: 120px 160px; background: var(--pearl); }
   .final-in { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; }
   .final-mark { width: 120px; color: var(--ink); margin-bottom: 12px; }

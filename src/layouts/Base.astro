@@ -7,15 +7,19 @@ interface Props {
   title: string;
   description: string;
   dock?: boolean;
+  dockText?: string;
+  dockCta?: string;
+  dockHref?: string;
   jsonLd?: Record<string, unknown>;
   noindex?: boolean;
 }
-const { title, description, dock = true, jsonLd, noindex = false } = Astro.props;
+const { title, description, dock = true, dockText = 'Quel logiciel vous faut-il ?', dockCta = 'Trouver mon logiciel', dockHref = '/#orientation', jsonLd, noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
 const fullTitle = path === '/' ? `${SITE.name} | Choisir son logiciel supply chain : WMS, TMS, ERP` : `${title} | ${SITE.name}`;
 const nav = [
   { href: '/logiciels/', label: 'Logiciels' },
+  { href: '/performance/', label: 'Performance' },
   { href: '/simulateurs/', label: 'Simulateurs' },
   { href: '/conseil/', label: 'Conseil' },
   { href: '/kits/', label: 'Kits' },
@@ -87,8 +91,8 @@ import Logo from '../components/Logo.astro';
 
   {dock && (
     <div class="dock" id="dock" role="complementary" aria-label="Accès rapide à l'orientation">
-      <span class="dock-text">Quel logiciel vous faut-il ?</span>
-      <a class="btn btn-gold btn-sm" href="/#orientation">Trouver mon logiciel <span class="arrow" aria-hidden="true">→</span></a>
+      <span class="dock-text">{dockText}</span>
+      <a class="btn btn-gold btn-sm" href={dockHref}>{dockCta} <span class="arrow" aria-hidden="true">→</span></a>
     </div>
   )}
 
