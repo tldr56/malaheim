@@ -1,5 +1,5 @@
 ---
-// Les trois marches de l'offre, pensées pour les PME et ETI : le kit, la relecture, l'accompagnement à l'heure au réel.
+// Les trois marches de l'offre, pensées pour les PME et ETI : le kit, la relecture, l'accompagnement (forfait sur devis, ponctuel à l'heure).
 import { SITE } from '../config';
 interface Props {
   kitLabel?: string;
@@ -27,9 +27,9 @@ const steps = [
     items: ['Annotations sous 5 jours ouvrés', 'Une heure de visio pour corriger le tir', 'Prix du kit déduit de la relecture'], cta: 'Demander une relecture', href: contact, hi: false,
   },
   {
-    n: '3', k: 'Quand vous en avez besoin', t: "L'accompagnement à l'heure", price: SITE.hourlyRate, unit: "de l'heure, au temps réellement passé",
-    d: "Préparer les démonstrations, analyser les offres, négocier, piloter le démarrage : vous faites appel à un expert pour ce qui compte et ne payez que le temps passé.",
-    items: ['Décompte au quart d’heure, relevé détaillé chaque mois', 'Estimation écrite avant de commencer', 'Aucun dépassement sans votre accord', 'Sans engagement ni forfait minimum'], cta: 'En parler', href: contact, hi: false,
+    n: '3', k: 'Quand vous en avez besoin', t: "L'accompagnement expert", from: 'À partir de', price: SITE.hourlyRate, unit: "de l'heure, missions au forfait sur devis",
+    d: "Cadrer le projet, mener la consultation, négocier, piloter la recette : un expert prend en charge les étapes qui décident, au prix fixé avant de commencer.",
+    items: ['Missions au forfait : un prix fixe, des livrables définis', 'Devis écrit après un appel gratuit de 30 minutes', 'Besoin ponctuel : à l’heure, au temps passé', 'Aucun dépassement sans votre accord'], cta: 'Demander un devis', href: contact, hi: false,
   },
 ];
 const lags = ['', 'lag1', 'lag2'];
@@ -43,6 +43,7 @@ const lags = ['', 'lag1', 'lag2'];
       </div>
       <h3 class="step-t">{s.t}</h3>
       <div class="stack" style="gap: 2px">
+        {s.from && <span class="step-from">{s.from}</span>}
         <span class="step-price">{s.price}</span>
         <span class="step-unit">{s.unit}</span>
       </div>
@@ -64,6 +65,7 @@ const lags = ['', 'lag1', 'lag2'];
   .step-t { font-size: 24px; }
   .step-price { font-size: 36px; font-weight: 600; color: var(--gold-soft); line-height: 1; }
   .step-unit { color: var(--dim); font-size: 14px; }
+  .step-from { color: var(--dim); font-size: 13px; font-weight: 600; margin-bottom: 4px; }
   .step-d { margin: 0; color: var(--muted); font-size: 15px; }
   .step-list { list-style: none; margin: 2px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 15px; }
   .step-list li { display: flex; gap: 10px; align-items: flex-start; }

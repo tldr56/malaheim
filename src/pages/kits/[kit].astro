@@ -26,7 +26,7 @@ const faq = [
   { q: 'Combien de temps faut-il pour le remplir ?', a: k.fill },
   { q: 'Et si le kit ne me convient pas ?', a: "Vous le voyez avant d'acheter : le contenu de chaque étape est détaillé sur cette page, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; en revanche, s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
   { q: "Je n'ai ni service achats ni DSI, est-ce un problème ?", a: "Non, c'est précisément pour vous que le kit est fait. Les exigences sont rédigées, les priorités pré-remplies, les courriers prêts à envoyer. Il faut quelques jours d'un responsable logistique ou d'un dirigeant, pas une équipe." },
-  { q: "Et si j'ai besoin d'aide en cours de route ?", a: `Deux options : la relecture de votre cahier des charges (${SITE.reviewPrice}, prix du kit déduit), ou l'accompagnement à l'heure (${SITE.hourlyRate} de l'heure, au temps réellement passé, sans forfait minimum).` },
+  { q: "Et si j'ai besoin d'aide en cours de route ?", a: `Deux options : la relecture de votre cahier des charges (${SITE.reviewPrice}, prix du kit déduit), ou un expert qui prend le relais : au forfait pour une mission, ou à l'heure pour un point précis, ${SITE.hourlyFrom}.` },
 ];
 const lags = ['', 'lag1', 'lag2', 'lag3'];
 const description = `Le kit expert pour mener une consultation ${k.code} : ${k.short} ${SITE.kitFrom}.`;
@@ -135,7 +135,7 @@ const jsonLd = {
     <div class="wrap">
       <div class="stack center sr-zoom" style="background: var(--ink); color: #fff; border-radius: 14px; padding: 64px 40px; gap: 18px">
         <h2 id="titre-achat" class="h2" style="color: #fff; max-width: 16em">Lancez votre consultation sur des bases solides</h2>
-        <p style="margin: 0; font-size: 18px; max-width: 32em">Le kit contient tout ce qu'il faut, du premier envoi aux candidats jusqu'à la réception. Et si vous bloquez, un expert prend le relais, à l'heure.</p>
+        <p style="margin: 0; font-size: 18px; max-width: 32em">Le kit contient tout ce qu'il faut, du premier envoi aux candidats jusqu'à la réception. Et si vous bloquez, un expert prend le relais, au forfait ou à l'heure.</p>
         <a class="btn btn-gold btn-lg" href={buyHref}>Acheter le kit, {SITE.kitPrice} <span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </div>

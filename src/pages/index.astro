@@ -67,15 +67,15 @@ const why = [
   { t: 'Indépendant', d: 'Aucun éditeur ne paie pour être cité ou recommandé. Vos données ne sont transmises à personne.' },
   { t: 'Né du terrain', d: 'Une expertise forgée dans le conseil, la logistique, l’industrie et la banque, sur des projets WMS, automatisation, ERP et données.' },
   { t: 'Méthodique', d: 'Exigences priorisées, démonstrations sur vos données, recette centrée sur les exceptions : la méthode des grands projets, à votre échelle.' },
-  { t: 'Au juste prix', d: `Un kit à ${SITE.kitPrice}, une relecture à ${SITE.reviewPrice}, un expert à ${SITE.hourlyRate} de l'heure. Vous payez ce que vous utilisez.` },
+  { t: 'Au juste prix', d: `Un kit à ${SITE.kitPrice}, une relecture à ${SITE.reviewPrice}, un expert ${SITE.hourlyFrom} de l'heure, des missions au forfait. Vous payez ce que vous utilisez.` },
 ];
 
 const faq = [
   { q: 'Que propose Malaheim ?', a: "Deux choses : des outils pour choisir le bon logiciel supply chain (guides, simulateurs, kits de consultation) et du conseil en transformation digitale, du diagnostic au déploiement." },
   { q: 'Quels kits de consultation proposez-vous ?', a: "Sept kits, un par famille de logiciels : WMS, TMS, ERP, S&OP et planification, automatisation et WCS, OMS, données et pilotage. Chacun contient un cahier des charges de 130 à 268 exigences, des scénarios de démonstration, une grille de dépouillement, une check-list contractuelle en 30 points et un plan de recette." },
   { q: "Je ne sais pas de quel logiciel j'ai besoin. Par où commencer ?", a: "Cliquez en haut de cette page sur le problème qui vous ressemble le plus. Si plusieurs vous ressemblent, choisissez la dernière case : un appel gratuit de 30 minutes suffit pour trouver le premier chantier." },
-  { q: 'Malaheim peut-il accompagner mon entreprise ?', a: "Oui. L'offre est pensée pour les PME et ETI, et s'adapte aussi aux plus petites structures comme aux groupes, partout en France et à distance, en français ou en anglais. Vous ne payez que ce qui sert : le kit si vous avancez seul, la relecture pour un second avis, l'accompagnement à l'heure pour un besoin précis ou un projet complet." },
-  { q: "Combien coûte l'accompagnement ?", a: `Le kit coûte ${SITE.kitPrice}. La relecture de votre cahier des charges coûte ${SITE.reviewPrice}, prix du kit déduit. Au-delà, l'accompagnement est facturé ${SITE.hourlyRate} de l'heure, au temps réellement passé, avec une estimation écrite avant de commencer.` },
+  { q: 'Malaheim peut-il accompagner mon entreprise ?', a: "Oui. L'offre est pensée pour les PME et ETI, et s'adapte aussi aux plus petites structures comme aux groupes, partout en France et à distance, en français ou en anglais. Vous ne payez que ce qui sert : le kit si vous avancez seul, la relecture pour un second avis, un expert à l'heure pour un besoin précis, ou une mission au forfait pour un projet complet." },
+  { q: "Combien coûte l'accompagnement ?", a: `Le kit coûte ${SITE.kitPrice}. La relecture de votre cahier des charges coûte ${SITE.reviewPrice}, prix du kit déduit. Au-delà, les missions d'accompagnement (cadrage, consultation, recette) sont proposées au forfait, avec un devis écrit avant de commencer. Pour un besoin ponctuel, l'expert intervient à l'heure, ${SITE.hourlyFrom}.` },
   { q: 'Vos recommandations sont-elles indépendantes ?', a: "Oui. Aucun éditeur ne paie pour être cité ou recommandé, et aucune donnée n'est transmise à des éditeurs ou des intégrateurs." },
   { q: 'Les chiffres sont-ils fiables ?', a: "Ce sont des ordres de grandeur issus de sources publiées, citées sur chaque page. Ils servent à cadrer un budget, pas à remplacer un devis." },
   { q: 'Et si un kit ne me convient pas ?', a: "Vous le voyez avant d'acheter : chaque page kit détaille le contenu étape par étape, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
@@ -95,14 +95,14 @@ const jsonLd = {
     <div class="wrap hero-head">
       <p class="hero-k rise">Pour les PME et ETI</p>
       <h1 id="titre-accueil" class="hero-title rise d1">La méthode des grands projets, <span class="hero-em">au budget d’une PME.</span></h1>
-      <p class="hero-lead rise d2">Choisissez et déployez votre WMS, TMS ou ERP sans payer des semaines de cabinet. Vous décidez gratuitement, vous avancez avec un kit, un expert intervient à l’heure, seulement si besoin.</p>
+      <p class="hero-lead rise d2">Choisissez et déployez votre WMS, TMS ou ERP sans payer des semaines de cabinet. Vous décidez gratuitement, vous avancez avec un kit, un expert intervient seulement si besoin.</p>
       <ul class="hero-prices rise d3" aria-label="Nos prix">
         <li><b>Offerte</b><span>la simulation</span></li>
         <li><b>{SITE.creditPrice}</b><span>le dossier de décision</span></li>
         <li class="on"><b>{SITE.kitPrice}</b><span>toute la consultation en kit</span></li>
-        <li><b>{SITE.hourlyRate}</b><span>l’expert, à l’heure</span></li>
+        <li><b>dès {SITE.hourlyRate}</b><span>l’expert, si besoin</span></li>
       </ul>
-      <p class="hero-note rise d3">Le kit complet coûte moins de deux heures d’expert. Aucun forfait, aucun engagement.</p>
+      <p class="hero-note rise d3">Le kit complet coûte moins de deux heures d’expert. Sans abonnement, sans engagement.</p>
     </div>
 
     <div class="wrap">
@@ -159,7 +159,7 @@ const jsonLd = {
               <ul class="ans-steps">
                 <li><strong>{SITE.kitPrice}</strong><span>le kit pour choisir seul</span></li>
                 <li><strong>{SITE.reviewPrice}</strong><span>la relecture experte</span></li>
-                <li><strong>{SITE.hourlyRate} / h</strong><span>un expert, au temps passé</span></li>
+                <li><strong>dès {SITE.hourlyRate}/h</strong><span>un expert, si besoin</span></li>
               </ul>
             </div>
             {SOFTWARE.map((s) => {
@@ -189,7 +189,7 @@ const jsonLd = {
               <span class="ans-t">Plusieurs problèmes à la fois, c'est le cas le plus courant</span>
               <p class="ans-d">En 30 minutes, on identifie ce qui coûte le plus cher et le premier chantier à lancer.</p>
               <a class="btn btn-gold ans-cta" href={bookHref}>Réserver l'appel gratuit</a>
-              <p class="ans-more"><a href="/conseil/">Voir le conseil à l'heure</a></p>
+              <p class="ans-more"><a href="/conseil/">Voir le conseil</a></p>
             </div>
           </div>
         </div>
@@ -273,9 +273,9 @@ const jsonLd = {
         </a>
         <a class="step sr-up lag2" href="/accompagnement/">
           <span class="step-k">Être accompagné</span>
-          <span class="step-p">{SITE.hourlyRate}<small> / h</small></span>
-          <h3 class="step-t">Un expert, au temps passé</h3>
-          <p>Démonstrations, analyse des offres, négociation, démarrage : seul le temps réel est facturé.</p>
+          <span class="step-p"><small>dès </small>{SITE.hourlyRate}<small> / h</small></span>
+          <h3 class="step-t">Un expert, quand il le faut</h3>
+          <p>Cadrage, consultation, négociation, recette : des missions au forfait, ou quelques heures pour un besoin ponctuel.</p>
           <span class="step-go">Voir les tarifs</span>
         </a>
       </div>

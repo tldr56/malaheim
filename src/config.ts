@@ -14,12 +14,14 @@ export const SITE = {
   // Adresse e-mail de contact affichee sur le site.
   contactEmail: 'contact@malaheim.com',
   kitName: 'Kit Consultation WMS',
-  // Offre en trois marches, pensée pour les PME et ETI : le kit, la relecture, puis l'accompagnement à l'heure au réel.
+  // Offre en trois marches, pensée pour les PME et ETI : le kit, la relecture, puis l'accompagnement (missions au forfait, ponctuel à l'heure).
   kitPrice: '149 € HT',
   kitPriceNum: '149',
   kitFrom: '149 € HT',
   reviewPrice: '490 € HT',
   hourlyRate: '95 € HT',
+  // Le taux horaire est un point d'entrée : les missions (cadrage, consultation, recette) se vendent au forfait, sur devis.
+  hourlyFrom: 'à partir de 95 € HT',
   // Dossier de décision vendu à l'issue d'une simulation (montant encaissé réglé par le secret DOSSIER_AMOUNT_CENTS du Worker).
   dossierPrice: '19 € HT',
   // Offres du compte client (montants encaissés réglés dans le Worker : PRICE_CREDIT_CENTS, PRICE_PACK_CENTS, PRICE_PRO_CENTS).

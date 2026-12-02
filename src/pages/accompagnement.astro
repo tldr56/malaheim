@@ -4,26 +4,25 @@ import Trust from '../components/Trust.astro';
 import Offer from '../components/Offer.astro';
 import { SITE } from '../config';
 const bookHref = SITE.bookingUrl || '/a-propos/#contact';
-const eur = (n: number) => `${n.toLocaleString('fr-FR')} €`;
-const estimates = [
-  { t: 'Valider le besoin et le bon type de logiciel', h: [2, 4] },
-  { t: 'Préparer et animer les démonstrations de 3 éditeurs', h: [6, 10] },
-  { t: 'Analyser 3 offres et préparer la négociation', h: [6, 10] },
-  { t: 'Accompagner toute la consultation, du kit au contrat', h: [20, 35] },
-  { t: 'Piloter le démarrage après la signature', h: [4, 8], unit: 'par mois' },
-].map((e) => ({ ...e, cost: `${eur(e.h[0] * SITE.hourlyNum)} à ${eur(e.h[1] * SITE.hourlyNum)} HT${e.unit ? ' ' + e.unit : ''}` }));
+// Missions vendues au forfait : le prix n'est pas affiché, il est donné par devis après l'appel de cadrage.
+const missions = [
+  { t: 'Cadrage du projet', d: 'Besoin, périmètre, budget et planning validés avec votre direction, type de logiciel confirmé.', when: 'Avant de consulter' },
+  { t: 'Consultation complète', d: 'Du cahier des charges au choix de l’éditeur : démonstrations, analyse des offres et négociation.', when: 'Du kit au contrat' },
+  { t: 'Analyse des offres et négociation', d: 'Offres comparées sur 5 ans, points de contrat à obtenir, préparation de la négociation.', when: 'Avant de signer' },
+  { t: 'Recette et démarrage', d: 'Plan de recette déroulé, réserves suivies, démarrage piloté avec l’intégrateur.', when: 'Après la signature' },
+];
 const why = [
-  { t: 'Vous faites le gros du travail', d: 'Le kit remplace le travail d’une équipe achats : exigences rédigées, priorités pré-remplies, courriers prêts.' },
-  { t: 'Vous achetez seulement l’expertise', d: 'Les heures servent aux moments qui décident : démonstrations, analyse des offres, négociation, démarrage.' },
-  { t: 'Vous gardez la main sur le budget', d: 'Estimation écrite avant de commencer, décompte au quart d’heure, aucun dépassement sans votre accord.' },
+  { t: 'Le forfait pour les missions', d: 'Cadrage, consultation, recette : un périmètre et des livrables définis, un prix fixe, aucune surprise sur la facture.' },
+  { t: 'L’heure pour le ponctuel', d: `Une question, une démonstration à préparer, un contrat à relire : ${SITE.hourlyFrom} de l’heure, au temps passé.` },
+  { t: 'Vous gardez la main sur le budget', d: 'Devis écrit avant de commencer, aucun dépassement sans votre accord.' },
 ];
 const lags = ['', 'lag1', 'lag2'];
 ---
-<Base title="Tarifs" description={`Kit de consultation à ${SITE.kitPrice}, relecture de cahier des charges à ${SITE.reviewPrice}, accompagnement à ${SITE.hourlyRate} de l'heure au temps réellement passé. Simulation offerte, dossier de décision à ${SITE.creditPrice}. Une offre pensée pour les PME et ETI.`}>
+<Base title="Tarifs" description={`Kit de consultation à ${SITE.kitPrice}, relecture de cahier des charges à ${SITE.reviewPrice}, accompagnement au forfait sur devis ou à l'heure, ${SITE.hourlyFrom}. Simulation offerte, dossier de décision à ${SITE.creditPrice}. Une offre pensée pour les PME et ETI.`}>
   <section class="wrap stack" style="padding-block: 72px 56px; gap: 18px; max-width: 900px; margin-inline: auto">
     <p class="eyebrow rise">Tarifs</p>
     <h1 class="h1 rise d1" style="font-size: clamp(40px, 5vw, 64px)">Un coût connu à chaque étape</h1>
-    <p class="lead rise d2">Pensé pour les PME et ETI qui n’ont pas d’équipe dédiée aux projets logiciels. Vous décidez d’abord avec les simulateurs, puis vous ne payez que ce dont vous avez besoin : le kit pour avancer seul, une relecture pour un second avis, un expert à l’heure pour les moments qui comptent.</p>
+    <p class="lead rise d2">Pensé pour les PME et ETI qui n’ont pas d’équipe dédiée aux projets logiciels. Vous décidez d’abord avec les simulateurs, puis vous ne payez que ce dont vous avez besoin : le kit pour avancer seul, une relecture pour un second avis, un expert, au forfait ou à l’heure, pour les étapes qui comptent.</p>
   </section>
 
   <section class="wrap tf" aria-labelledby="titre-decider" style="padding-bottom: 72px">
@@ -49,16 +48,16 @@ const lags = ['', 'lag1', 'lag2'];
   <section class="section section-alt" aria-labelledby="titre-heures">
     <div class="wrap row" style="gap: 56px; align-items: flex-start">
       <div class="stack sr-left" style="flex: 1 1 340px; gap: 16px">
-        <p class="eyebrow">L'accompagnement à l'heure</p>
-        <h2 id="titre-heures" class="h2">Combien d'heures pour quoi ?</h2>
-        <p class="lead" style="font-size: 17px">Des ordres de grandeur pour un projet courant, à {SITE.hourlyRate} de l'heure. Vous recevez une estimation écrite avant de commencer, puis un relevé détaillé chaque mois. Seul le temps réellement passé est facturé.</p>
+        <p class="eyebrow">Les missions au forfait</p>
+        <h2 id="titre-heures" class="h2">Un prix fixe, annoncé avant de démarrer</h2>
+        <p class="lead" style="font-size: 17px">Pour un cadrage, une consultation complète ou une recette, vous recevez un devis au forfait après un appel gratuit de 30 minutes. Le prix ne bouge pas si la mission demande plus de temps que prévu. Pour un besoin ponctuel, l’expert intervient à l’heure, {SITE.hourlyFrom}.</p>
       </div>
       <div class="card sr-right est" style="flex: 1 1 560px">
         <table>
-          <thead><tr><th>Mission</th><th>Heures</th><th>Soit environ</th></tr></thead>
+          <thead><tr><th>Mission</th><th>Quand</th><th>Prix</th></tr></thead>
           <tbody>
-            {estimates.map((e) => (
-              <tr><td>{e.t}</td><td class="num">{e.h[0]} à {e.h[1]} h{e.unit ? ' ' + e.unit : ''}</td><td class="num">{e.cost}</td></tr>
+            {missions.map((m) => (
+              <tr><td><strong>{m.t}</strong><span class="est-d">{m.d}</span></td><td class="when">{m.when}</td><td class="num">Forfait sur devis</td></tr>
             ))}
           </tbody>
         </table>
@@ -70,7 +69,7 @@ const lags = ['', 'lag1', 'lag2'];
 
   <section class="section" aria-labelledby="titre-pourquoi">
     <div class="wrap stack" style="gap: 36px">
-      <h2 id="titre-pourquoi" class="h2 sr-up" style="max-width: 18em">Pourquoi à l'heure plutôt qu'au forfait ?</h2>
+      <h2 id="titre-pourquoi" class="h2 sr-up" style="max-width: 18em">Au forfait ou à l’heure, selon le besoin</h2>
       <div class="row" style="gap: 20px">
         {why.map((w, i) => (
           <div class={`card sr-up ${lags[i]}`} style="flex: 1 1 280px; padding: 26px; display: flex; flex-direction: column; gap: 10px">
@@ -79,7 +78,7 @@ const lags = ['', 'lag1', 'lag2'];
           </div>
         ))}
       </div>
-      <p class="dim sr-up" style="margin: 0; font-size: 15px">Le même taux horaire s'applique au <a href="/conseil/">conseil</a> : diagnostic, schéma directeur, direction de projet.</p>
+      <p class="dim sr-up" style="margin: 0; font-size: 15px">Le <a href="/conseil/">conseil</a> fonctionne de la même façon : diagnostic, schéma directeur, direction de projet.</p>
     </div>
   </section>
 
@@ -87,7 +86,7 @@ const lags = ['', 'lag1', 'lag2'];
     <div class="wrap">
       <div class="stack center sr-zoom" style="background: var(--ink); color: #fff; border-radius: 14px; padding: 64px 40px; gap: 18px">
         <h2 id="titre-contact" class="h2" style="color: #fff">Parlons de votre projet en 30 minutes</h2>
-        <p style="margin: 0; font-size: 18px; max-width: 32em">Un appel gratuit pour cadrer votre besoin, savoir si le kit suffit, et estimer les heures si vous voulez être accompagné. Sans engagement.</p>
+        <p style="margin: 0; font-size: 18px; max-width: 32em">Un appel gratuit pour cadrer votre besoin, savoir si le kit suffit, et vous proposer un forfait si vous voulez être accompagné. Sans engagement.</p>
         <a class="btn btn-gold btn-lg" href={bookHref}>Réserver un appel <span class="arrow" aria-hidden="true">→</span></a>
         <p style="margin: 0; font-size: 15px">Ou écrivez à <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a></p>
       </div>
@@ -115,4 +114,7 @@ const lags = ['', 'lag1', 'lag2'];
   .est td { padding: 13px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
   .est td.num { white-space: nowrap; font-weight: 600; color: var(--text-strong); }
   .est tr:last-child td { border-bottom: 0; }
+  .est td strong { display: block; font-size: 15.5px; color: var(--text-strong); }
+  .est-d { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; line-height: 1.45; }
+  .est td.when { white-space: nowrap; color: var(--muted); font-size: 14px; }
 </style>

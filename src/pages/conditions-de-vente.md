@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/Legal.astro
 title: Conditions générales de vente
-description: Conditions de vente des simulations et dossiers de décision (à l'unité, pack, Pass Pro), des kits de consultation, de la relecture et de l'accompagnement à l'heure.
+description: Conditions de vente des simulations et dossiers de décision (à l'unité, pack, Pass Pro), des kits de consultation, de la relecture et de l'accompagnement.
 updated: 23 novembre 2026
 ---
 
@@ -9,7 +9,7 @@ updated: 23 novembre 2026
 
 ## 1. Objet
 
-Les présentes conditions régissent la vente, par Robin Thomas-Le Déoré, entrepreneur individuel (EI) exerçant sous le nom commercial MALAHEIM Consulting, SIREN 883 396 285, 4 Lot de Mane Vechen, 56680 Plouhinec (ci-après « MALAHEIM Consulting »), des produits numériques (simulations complètes et dossiers de décision issus des simulateurs, vendus à l'unité, en pack ou par abonnement annuel « Pass Pro », kits de consultation) et des prestations de conseil (relecture de cahier des charges, accompagnement et conseil facturés à l'heure) proposés sur le site.
+Les présentes conditions régissent la vente, par Robin Thomas-Le Déoré, entrepreneur individuel (EI) exerçant sous le nom commercial MALAHEIM Consulting, SIREN 883 396 285, 4 Lot de Mane Vechen, 56680 Plouhinec (ci-après « MALAHEIM Consulting »), des produits numériques (simulations complètes et dossiers de décision issus des simulateurs, vendus à l'unité, en pack ou par abonnement annuel « Pass Pro », kits de consultation) et des prestations de conseil (relecture de cahier des charges, accompagnement et conseil, au forfait ou à l'heure) proposés sur le site.
 
 ## 2. Clients
 
@@ -65,7 +65,7 @@ Le dossier de décision et le kit sont concédés pour un usage interne à l'ent
 
 La relecture est livrée sous 5 jours ouvrés après réception du document et comprend une heure de visioconférence.
 
-L'accompagnement et le conseil sont facturés au temps réellement passé, au taux horaire affiché sur le site au jour de la commande, décompté par quart d'heure. Une estimation écrite du nombre d'heures est remise avant le démarrage ; tout dépassement de cette estimation est soumis à l'accord préalable du client. Un relevé détaillé des heures accompagne chaque facture mensuelle, payable à 30 jours. Aucun forfait minimum ni engagement de durée n'est exigé.
+L'accompagnement et le conseil font l'objet d'un devis écrit accepté par le client avant le démarrage. Ils sont réalisés soit au forfait, au prix fixé par le devis pour le périmètre et les livrables qu'il décrit, soit au temps passé pour un besoin ponctuel, au taux horaire indiqué dans le devis, qui ne peut être inférieur au taux d'entrée affiché sur le site, décompté par quart d'heure. Toute prestation hors du périmètre du devis, ou tout dépassement d'une estimation au temps passé, est soumis à l'accord préalable du client. Les factures sont payables à 30 jours ; l'échéancier d'un forfait est précisé dans le devis.
 
 Les prestations relèvent d'une obligation de moyens. Les documents confiés restent confidentiels.
 
