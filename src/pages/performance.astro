@@ -3,7 +3,9 @@
 import Base from '../layouts/Base.astro';
 import Logo from '../components/Logo.astro';
 import { SITE } from '../config';
-import { AXES, INPUTS, HYP, LEVELS, analyse, defaults, histogram, money, pct } from '../lib/perf.js';
+import { AXES, INPUTS, HYP, LEVELS, SOURCES, NOT_COUNTED, analyse, defaults, histogram, money, pct } from '../lib/perf.js';
+const SRC_IDS = Object.keys(SOURCES).filter((k) => k !== 'cabinet');
+const srcNo = (k: string) => SRC_IDS.indexOf(k) + 1;
 
 const bookHref = SITE.bookingUrl || '/a-propos/#contact';
 
@@ -148,9 +150,9 @@ const path = [
 
           <div class="dg-step on" data-i="0">
             <h3 class="dg-h">Vos chiffres, en ordre de grandeur</h3>
-            <p class="dg-p">Une estimation suffit. Ces montants servent d’assiette au calcul des gains.</p>
+            <p class="dg-p">Une estimation suffit. Ces montants servent d’assiette au calcul des gains : aucun gain n’est calculé sans eux.</p>
             <div class="dg-inputs">
-              {INPUTS.map((x) => (
+              {INPUTS.filter((x) => x.core).map((x) => (
                 <label class="inp" data-id={x.id}>
                   <span class="inp-t">{x.t}</span>
                   <span class="inp-v"><input type="number" inputmode="numeric" min={x.min} max={x.max} step={x.step} value={x.def} data-num={x.id} aria-label={x.t} /><em>{x.unit}</em></span>
@@ -158,6 +160,18 @@ const path = [
                 </label>
               ))}
             </div>
+            <details class="dg-more">
+              <summary><span>Affiner avec vos données</span><small>Service, prévision, délais, dormant, TRS : six réglages, valeurs prudentes par défaut</small></summary>
+              <div class="dg-inputs">
+                {INPUTS.filter((x) => !x.core).map((x) => (
+                  <label class="inp" data-id={x.id}>
+                    <span class="inp-t">{x.t}{x.d && <small>{x.d}</small>}</span>
+                    <span class="inp-v"><input type="number" inputmode="numeric" min={x.min} max={x.max} step={x.step} value={x.def} data-num={x.id} aria-label={x.t} /><em>{x.unit}</em></span>
+                    <input type="range" min="0" max="1000" step="1" data-rng={x.id} aria-hidden="true" tabindex="-1" />
+                  </label>
+                ))}
+              </div>
+            </details>
             <label class="dg-check"><input type="checkbox" id="dg-noprod" /> <span>Nous ne produisons pas (négoce, distribution) : le levier production ne s’applique pas.</span></label>
             <div class="dg-nav"><span></span><button type="button" class="btn btn-gold" data-go="1">Commencer les questions</button></div>
           </div>
@@ -247,9 +261,22 @@ const path = [
       </div>
 
       <div class="rs-card rs-calc" id="le-calcul">
-        <div class="rs-ch"><h3>Le calcul, ligne par ligne</h3><span>Avec vos chiffres</span></div>
+        <div class="rs-ch"><h3>Le calcul, ligne par ligne</h3><span>Avec vos chiffres et leurs sources</span></div>
+        <div class="use">
+          <span class="use-l">Une prévision plus juste peut servir à</span>
+          <div class="use-s" role="radiogroup" aria-label="Usage du gain de prévision">
+            <button type="button" role="radio" data-use="stock" aria-checked="true">Baisser le stock, à service égal</button>
+            <button type="button" role="radio" data-use="service" aria-checked="false">Relever le service, à stock égal</button>
+          </div>
+          <span class="use-n">L’un ou l’autre, jamais les deux : le même gain n’est pas compté deux fois.</span>
+        </div>
         <div class="lg" id="rs-ledger"></div>
-        <div class="lg-tot"><span>Gain annuel avec les valeurs centrales, proche du scénario médian</span><b id="rs-tot">0</b></div>
+        <div class="lg-tot"><span>Gain annuel avec les valeurs centrales</span><b id="rs-tot">0</b></div>
+        <div class="lg-tot lg-tot2"><span>Stock retiré, une fois pour toutes</span><b id="rs-cut">0</b></div>
+        <div class="nc">
+          <h4>Ce que nous ne comptons pas, volontairement</h4>
+          <ul>{NOT_COUNTED.map((t) => <li>{t}</li>)}<li>Le stock actif au-delà du besoin théorique : lots minimums, matières, encours et saisonnalité en expliquent une partie. C’est le premier point vérifié sur site.</li><li>Les lignes en jaune sont des informations : elles ne sont ni ajoutées ni retranchées.</li></ul>
+        </div>
       </div>
 
       <div class="rs-card rs-hyp">
@@ -258,7 +285,7 @@ const path = [
         <div class="hy" id="rs-hyp">
           {HYP.map((h) => (
             <label class="hy-r">
-              <span class="hy-t">{h.t}<small>{h.d}</small></span>
+              <span class="hy-t">{h.t}<small>{h.d}</small><em class="hy-s">{h.src === 'cabinet' ? 'Hypothèse prudente du cabinet' : `Source ${srcNo(h.src)} : ${SOURCES[h.src].t.split(',')[0]}`}</em></span>
               <input type="range" min={h.min} max={h.max} step="1" value={h.c} data-hyp={h.id} aria-label={h.t} />
               <span class="hy-v"><b data-hv={h.id}>{h.c} {h.unit}</b><small data-hr={h.id}>tirée entre {h.lo} et {h.hi}</small></span>
             </label>
@@ -294,9 +321,13 @@ const path = [
         </article>
         <article class="mt sr-up lag1" data-anim>
           <span class="mt-n">2</span>
-          <h3>Appliquée à vos chiffres</h3>
-          <div class="fx"><span>Gain</span><span class="fx-eq">=</span><span>assiette</span><span class="fx-x">×</span><span>écart</span><span class="fx-x">×</span><span>hypothèse</span></div>
-          <p>L’assiette, c’est votre stock, vos ventes perdues, vos coûts de production ou de logistique. Le gain ne porte que sur l’écart réel : un levier déjà piloté ne rapporte rien de plus.</p>
+          <h3>Les formules de référence</h3>
+          <div class="fx fx-col">
+            <span><b>Stock de sécurité</b> = z × σ × √(délai + période)</span>
+            <span><b>Heures machine</b> = volume ÷ TRS</span>
+            <span><b>Préparation</b> ≈ 55 % de l’entrepôt, dont 50 % de marche</span>
+          </div>
+          <p>Chaque gain part de vos montants et passe par un mécanisme publié. Il n’est appliqué qu’à proportion de l’écart mesuré sur la question qui le concerne : un levier déjà piloté ne rapporte rien.</p>
         </article>
         <article class="mt sr-up lag2" data-anim>
           <span class="mt-n">3</span>
@@ -307,9 +338,14 @@ const path = [
       </div>
       <div class="mt-table sr-up">
         <table>
-          <thead><tr><th>Hypothèse</th><th>Valeur centrale</th><th>Fourchette tirée</th></tr></thead>
-          <tbody>{HYP.map((h) => <tr><td>{h.t}<small>{h.d}</small></td><td class="num">{h.c} {h.unit}</td><td class="num">{h.lo} à {h.hi} {h.unit}</td></tr>)}</tbody>
+          <thead><tr><th>Hypothèse</th><th>Valeur centrale</th><th>Fourchette tirée</th><th>Source</th></tr></thead>
+          <tbody>{HYP.map((h) => <tr><td>{h.t}<small>{h.d}</small></td><td class="num">{h.c} {h.unit}</td><td class="num">{h.lo} à {h.hi} {h.unit}</td><td class="src">{h.src === 'cabinet' ? 'Cabinet, valeur prudente' : <a href={`#src-${h.src}`}>{srcNo(h.src)}</a>}</td></tr>)}</tbody>
         </table>
+      </div>
+      <div class="srcs sr-up" id="sources">
+        <h3>Sources</h3>
+        <ol>{SRC_IDS.map((k) => <li id={`src-${k}`}><b>{SOURCES[k].u ? <a href={SOURCES[k].u} rel="noopener" target="_blank">{SOURCES[k].t}</a> : SOURCES[k].t}</b><span>{SOURCES[k].d}</span></li>)}</ol>
+        <p>Constantes de méthode : σ ≈ 1,25 × écart absolu moyen pour une loi normale ; 4,33 semaines par mois ; TRS plafonné à 85 %. Quand aucune source publique fiable n’existe, l’hypothèse est marquée « cabinet » et fixée bas : remplacez-la par vos données.</p>
       </div>
     </div>
   </section>
@@ -353,7 +389,8 @@ const path = [
 </Base>
 
 <script>
-  import { AXES, INPUTS, HYP, analyse, defaults, histogram, money, pct, steps } from '../lib/perf.js';
+  import { AXES, INPUTS, HYP, SOURCES, analyse, defaults, histogram, money, pct, steps } from '../lib/perf.js';
+  const SRC_IDS = Object.keys(SOURCES).filter((k) => k !== 'cabinet');
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (s: string, r: ParentNode = document) => r.querySelector<HTMLElement>(s);
@@ -400,19 +437,19 @@ const path = [
       const m = location.hash.match(/d=([A-Za-z0-9+/=_-]+)/); if (!m) return null;
       const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
       const d = defaults();
-      return { inputs: { ...d.inputs, ...o.i }, answers: { ...d.answers, ...o.a }, hyp: { ...d.hyp, ...o.h }, noProd: !!o.n };
+      return { inputs: { ...d.inputs, ...o.i }, answers: { ...d.answers, ...o.a }, hyp: { ...d.hyp, ...o.h }, noProd: !!o.n, use: o.u === 'service' ? 'service' : 'stock' };
     } catch { return null; }
   }
   const shared = load();
   const st: S = shared || defaults();
-  const link = () => { const o = { i: st.inputs, a: st.answers, h: st.hyp, n: st.noProd ? 1 : 0 }; return `${location.origin}${location.pathname}#d=${btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_')}`; };
+  const link = () => { const o = { i: st.inputs, a: st.answers, h: st.hyp, n: st.noProd ? 1 : 0, u: st.use }; return `${location.origin}${location.pathname}#d=${btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_')}`; };
 
   const live = radar('lv-poly', (i) => document.getElementById(`lv-pt${i}`) as unknown as SVGCircleElement);
   let R = analyse(st);
 
   // ---------- Saisie des chiffres (curseur logarithmique pour les montants)
   const IN = Object.fromEntries(INPUTS.map((x) => [x.id, x]));
-  const LOG = new Set(['ca', 'stock', 'prod', 'log']);
+  const LOG = new Set(['ca', 'stock', 'prod', 'wh', 'tr']);
   const toPos = (id: string, v: number) => { const x = IN[id]; if (LOG.has(id)) { const lo = Math.max(x.min, x.step); return v <= lo ? 0 : Math.round(1000 * Math.log(v / lo) / Math.log(x.max / lo)); } return Math.round(1000 * (v - x.min) / (x.max - x.min)); };
   const fromPos = (id: string, p: number) => { const x = IN[id]; let v = LOG.has(id) ? Math.max(x.min, x.step) * Math.pow(x.max / Math.max(x.min, x.step), p / 1000) : x.min + (x.max - x.min) * p / 1000; const st2 = v > 5000 ? 500 : v > 1000 ? 100 : x.step; return Math.round(v / st2) * st2; };
   const fill = (rg: HTMLInputElement) => rg.style.setProperty('--p', `${(+rg.value) / 10}%`);
@@ -500,12 +537,16 @@ const path = [
     const max = Math.max(...R.by.map((b) => b.v), 1);
     $('#rs-prio')!.innerHTML = R.by.map((b, i) => { const m = R.m[b.id]; return `<li class="${i === 0 ? 'top' : ''}"><div class="pr-h"><span class="pr-t">${b.axis.t}</span><b>${m.na ? 'non concerné' : money(b.v) + ' / an'}</b></div><div class="pr-bar"><i style="--w:${(b.v / max) * 100}%;--i:${i}"></i></div><div class="pr-m"><span>Maturité ${m.na ? 'sans objet' : m.score + ' / 100'}</span><span class="lvl lvl${m.na ? 'x' : Math.min(3, Math.floor(m.s * 4 - 1e-9))}">${m.na ? '' : m.level}</span>${i === 0 ? '<span class="pr-first">Premier chantier</span>' : ''}</div></li>`; }).join('');
     // Calcul
-    const rows = steps(R, st.inputs);
-    $('#rs-ledger')!.innerHTML = rows.map((r, i) => `<div class="lg-r ${r.once ? 'once' : ''}" style="--i:${i}"><span class="lg-k">${r.k}</span><span class="lg-f">${r.f}</span><span class="lg-n">${r.n}</span><b class="lg-v">${(i === 5 && st.noProd) ? 'non concerné' : r.v}</b></div>`).join('');
+    const groups = steps(R, st.inputs, st.noProd); let i = 0;
+    const tag = (k: string) => (!k ? '' : k === 'cabinet' ? '<span class="lg-s cab">cabinet</span>' : `<a class="lg-s" href="#src-${k}">source ${SRC_IDS.indexOf(k) + 1}</a>`);
+    $('#rs-ledger')!.innerHTML = groups.map((g) => `<div class="lg-g"><h4>${g.t}</h4>${g.rows.map((r: any) => `<div class="lg-r ${r.once ? 'once' : ''} ${r.info ? 'info' : ''}" style="--i:${i++}"><span class="lg-k">${r.k}${tag(r.src)}</span><span class="lg-f">${r.f}</span><span class="lg-n">${r.n}</span><b class="lg-v">${r.v}</b></div>`).join('')}</div>`).join('');
+    tw($('#rs-cut'), money(R.c.stockCut));
+    $$('[data-use]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.use === st.use)));
     // Hypothèses
     HYP.forEach((h) => { const v = st.hyp[h.id]; const b = $(`[data-hv="${h.id}"]`); if (b) b.textContent = `${v} ${h.unit}`; const r = $(`[data-hr="${h.id}"]`); if (r) r.textContent = `tirée entre ${Math.round(v * h.lo / h.c * 10) / 10} et ${Math.round(v * h.hi / h.c * 10) / 10}`; const rg = $(`[data-hyp="${h.id}"]`) as HTMLInputElement; if (rg && +rg.value !== v) rg.value = String(v); if (rg) rg.style.setProperty('--p', `${((v - h.min) / (h.max - h.min)) * 100}%`); });
     $('#resultat')!.classList.toggle('still', !anim);
   }
+  $$('[data-use]').forEach((b) => b.addEventListener('click', () => { st.use = b.dataset.use === 'service' ? 'service' : 'stock'; update(); }));
   $$('[data-hyp]').forEach((rg) => rg.addEventListener('input', () => { st.hyp[rg.dataset.hyp!] = +(rg as HTMLInputElement).value; update(); }));
   $('#rs-reset')?.addEventListener('click', () => { HYP.forEach((h) => { st.hyp[h.id] = h.c; }); update(); });
   $('#rs-share')?.addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; const u = link(); try { await navigator.clipboard.writeText(u); b.textContent = 'Lien copié'; } catch { history.replaceState(null, '', u); b.textContent = 'Lien dans la barre d’adresse'; } setTimeout(() => { b.textContent = 'Copier le lien de ce diagnostic'; }, 2600); });
@@ -722,6 +763,44 @@ const path = [
   .pr :global(.pr-first) { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #fff; color: #000; font-weight: 700; }
 
   .rs-calc { margin-bottom: 18px; }
+  .dg-more { margin-top: 14px; border-radius: 20px; background: var(--pearl); }
+  .dg-more summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; font-weight: 650; font-size: 15px; color: var(--ink); }
+  .dg-more summary::-webkit-details-marker { display: none; }
+  .dg-more summary span::after { content: ' +'; color: #2448f5; }
+  .dg-more[open] summary span::after { content: ' −'; }
+  .dg-more summary small { font-weight: 400; font-size: 13px; color: var(--muted); }
+  .dg-more .dg-inputs { padding: 0 12px 12px; }
+  .dg-more .inp { background: #fff; }
+  .inp-t small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .use { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; padding: 18px; border-radius: 20px; background: rgba(255,255,255,.05); }
+  .use-l { font-size: 14px; font-weight: 650; }
+  .use-s { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.08); align-self: flex-start; }
+  .use-s button { border: 0; border-radius: 999px; padding: 9px 16px; background: none; color: rgba(255,255,255,.75); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .3s, color .3s; }
+  .use-s button[aria-checked=true] { background: #fff; color: #000; }
+  .use-n { font-size: 12.5px; color: rgba(255,255,255,.5); }
+  .lg :global(.lg-g) { margin-top: 10px; }
+  .lg :global(.lg-g h4) { margin: 14px 0 2px; color: #8fa2ff; font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+  .lg :global(.lg-s) { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(143,162,255,.16); color: #b9c5ff; font-size: 11px; font-weight: 650; text-decoration: none; white-space: nowrap; vertical-align: 1px; }
+  .lg :global(.lg-s.cab) { background: rgba(255,255,255,.08); color: rgba(255,255,255,.55); }
+  .lg :global(.info .lg-v) { color: #ffcf70; }
+  .lg-tot2 { padding-top: 6px; } .lg-tot2 b { font-size: 22px; color: #5ee0a0; }
+  .nc { margin-top: 22px; padding: 18px 20px; border-radius: 18px; background: rgba(255,255,255,.04); }
+  .nc h4 { margin: 0 0 8px; color: #fff; font-size: 15px; }
+  .nc ul { margin: 0; padding-left: 18px; color: rgba(255,255,255,.65); font-size: 13.5px; line-height: 1.6; }
+  .hy-s { display: block; margin-top: 4px; font-style: normal; font-size: 11.5px; color: #8fa2ff; }
+  .fx-col { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 16px; }
+  .fx-col b { font-style: normal; color: #2448f5; }
+  .mt-table td.src { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .mt-table td.src a { color: #2448f5; }
+  .srcs { margin-top: 18px; padding: 28px 30px; border-radius: 30px; background: var(--pearl); scroll-margin-top: 90px; }
+  .srcs h3 { margin: 0 0 14px; font-size: 22px; letter-spacing: -0.03em; }
+  .srcs ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .srcs li { scroll-margin-top: 100px; font-size: 14.5px; line-height: 1.5; }
+  .srcs li b { display: block; font-weight: 650; color: var(--ink); }
+  .srcs li b a { color: var(--ink); text-decoration: underline; text-decoration-color: rgba(36,72,245,.4); text-underline-offset: 3px; }
+  .srcs li span { color: var(--muted); }
+  .srcs li:target { background: rgba(36,72,245,.08); border-radius: 10px; }
+  .srcs p { margin: 16px 0 0; font-size: 13.5px; color: var(--muted); }
   .lg { display: flex; flex-direction: column; }
   .lg :global(.lg-r) { display: grid; grid-template-columns: 1.1fr 1.5fr 1.6fr auto; gap: 16px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.08); animation: rise .8s var(--ease) both; animation-delay: calc(var(--i) * 60ms); }
   .lg :global(.lg-k) { font-weight: 650; font-size: 15px; }
@@ -858,6 +937,11 @@ const path = [
     .mt-table td.num::before { display: block; font-size: 11.5px; font-weight: 600; color: var(--dim); margin-bottom: 2px; }
     .mt-table td.num:nth-child(2)::before { content: 'Valeur centrale'; }
     .mt-table td.num:nth-child(3)::before { content: 'Fourchette tirée'; }
+    .mt-table td.src { grid-column: 1 / -1; }
+    .mt-table td.src::before { content: 'Source : '; }
+    .srcs { padding: 22px 20px; }
+    .lg-tot { flex-direction: column; align-items: flex-start; gap: 2px; } .lg-tot b { white-space: nowrap; }
+    .use-s { border-radius: 18px; } .use-s button { flex: 1 1 100%; text-align: left; }
   }
   @media (max-width: 620px) {
     .dg-inputs, .of-grid { grid-template-columns: 1fr; }
