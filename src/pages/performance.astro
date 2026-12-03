@@ -9,7 +9,7 @@ const srcNo = (k: string) => SRC_IDS.indexOf(k) + 1;
 
 const bookHref = SITE.bookingUrl || '/a-propos/#contact';
 
-// Exemple de la scène d'ouverture : un industriel de 25 M€, aujourd'hui puis après un an de travail
+// Exemple de la scène d'ouverture : une ETI industrielle de 120 M€, aujourd'hui puis après un an de travail
 const ex = defaults(); ex.answers = { sop: [0, 1, 1], stock: [1, 0, 1], prod: [1, 2, 1], log: [2, 1, 1] };
 const EX = analyse(ex);
 const af = defaults(); af.answers = { sop: [3, 3, 2], stock: [3, 2, 3], prod: [2, 3, 2], log: [3, 2, 3] };
@@ -73,7 +73,7 @@ const path = [
             {exScores.map((s, i) => <circle r="5" class="r-pt" data-i={i} cx={pt(i, s).split(',')[0]} cy={pt(i, s).split(',')[1]} />)}
             {AXES.map((a, i) => <text x={LAB[i].x} y={LAB[i].y} text-anchor={LAB[i].a} class="r-lab">{a.code}</text>)}
           </svg>
-          <p class="st-cap">Exemple : un industriel de 25 M€ de chiffre d’affaires</p>
+          <p class="st-cap">Exemple : une ETI industrielle de 120 M€ de chiffre d’affaires</p>
         </div>
         <div class="st-kpis">
           <div class="st-kpi st-main">
@@ -102,7 +102,7 @@ const path = [
       <div class="pf-sh">
         <p class="eyebrow sr-up">Quatre leviers</p>
         <h2 id="titre-leviers" class="h2 sr-up">Un seul objectif : <span class="pf-blue">la marge.</span></h2>
-        <p class="lead sr-up">Dans une PME, l’argent se perd rarement dans un grand échec. Il fuit par petites pertes répétées : une rupture ici, un stock dormant là, une heure de réglage, un camion à moitié vide.</p>
+        <p class="lead sr-up">Dans une PME comme dans une ETI, l’argent se perd rarement dans un grand échec. Il fuit par petites pertes répétées : une rupture ici, un stock dormant là, une heure de réglage, un camion à moitié vide.</p>
       </div>
       <div class="lvr-grid">
         {levers.map((l, i) => (

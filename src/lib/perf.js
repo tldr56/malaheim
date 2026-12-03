@@ -47,12 +47,12 @@ export const AXES = [
 
 // Profil de l'entreprise. Les six premiers suffisent ; les autres affinent (valeurs par défaut prudentes).
 export const INPUTS = [
-  { id: 'ca', t: 'Chiffre d’affaires annuel', unit: 'M€', min: 2, max: 300, step: 1, def: 25, core: true },
+  { id: 'ca', t: 'Chiffre d’affaires annuel', unit: 'M€', min: 2, max: 1500, step: 1, def: 120, core: true },
   { id: 'marge', t: 'Marge brute', unit: '%', min: 5, max: 80, step: 1, def: 35, core: true },
-  { id: 'stock', t: 'Valeur du stock moyen', unit: 'k€', min: 100, max: 60000, step: 100, def: 4000, core: true },
-  { id: 'prod', t: 'Coûts de production directs', unit: 'k€ / an', min: 0, max: 80000, step: 100, def: 5000, core: true },
-  { id: 'wh', t: 'Coûts d’entrepôt', unit: 'k€ / an', min: 0, max: 30000, step: 50, def: 1000, core: true },
-  { id: 'tr', t: 'Coûts de transport', unit: 'k€ / an', min: 0, max: 30000, step: 50, def: 1200, core: true },
+  { id: 'stock', t: 'Valeur du stock moyen', unit: 'k€', min: 100, max: 300000, step: 100, def: 18000, core: true },
+  { id: 'prod', t: 'Coûts de production directs', unit: 'k€ / an', min: 0, max: 400000, step: 100, def: 24000, core: true },
+  { id: 'wh', t: 'Coûts d’entrepôt', unit: 'k€ / an', min: 0, max: 150000, step: 50, def: 4000, core: true },
+  { id: 'tr', t: 'Coûts de transport', unit: 'k€ / an', min: 0, max: 150000, step: 50, def: 5000, core: true },
   { id: 'service', t: 'Commandes livrées complètes et à l’heure', unit: '%', min: 60, max: 99, step: 1, def: 92, d: 'Votre taux de service, mesuré ou estimé.' },
   { id: 'err', t: 'Erreur de prévision mensuelle', unit: '%', min: 5, max: 90, step: 1, def: 35, d: 'Écart moyen entre prévu et vendu, en % des ventes. Sans mesure, gardez 35 %.' },
   { id: 'lead', t: 'Délai d’approvisionnement moyen', unit: 'sem.', min: 1, max: 26, step: 1, def: 4, d: 'De la commande à la réception, ou à la fin de fabrication.' },
