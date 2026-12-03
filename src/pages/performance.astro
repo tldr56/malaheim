@@ -205,7 +205,7 @@ const path = [
             {AXES.map((a, i) => <text x={LAB[i].x} y={LAB[i].y} text-anchor={LAB[i].a} class="r-lab"><tspan>{a.code}</tspan><tspan class="r-sc" x={LAB[i].x} dy="20" id={`lv-sc${i}`}>33</tspan></text>)}
           </svg>
           <div class="lv-k">
-            <span class="lv-l">Gain annuel estimé, scénario médian</span>
+            <span class="lv-l"><span class="lv-long">Gain annuel estimé, scénario médian</span><span class="lv-short">Gain estimé par an</span></span>
             <b class="lv-v" id="lv-gain">0 k€</b>
             <span class="lv-s" id="lv-range">&nbsp;</span>
           </div>
@@ -213,7 +213,7 @@ const path = [
             <div><span class="lv-l">Trésorerie libérable</span><b id="lv-cash">0 k€</b></div>
             <div><span class="lv-l">Soit, en part du CA</span><b id="lv-pca">0 %</b></div>
           </div>
-          <button type="button" class="btn btn-light lv-btn" data-show>Voir le résultat complet</button>
+          <button type="button" class="btn btn-light lv-btn" data-show><span class="lv-long">Voir le résultat complet</span><span class="lv-short">Mon résultat</span></button>
         </aside>
       </div>
     </div>
@@ -638,6 +638,7 @@ const path = [
   .dg-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 14.5px; color: var(--muted); cursor: pointer; }
   .dg-check input { margin-top: 3px; accent-color: #2448f5; width: 16px; height: 16px; }
   .dg-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; }
+  .dg-nav .btn { white-space: nowrap; }
 
   .qq { border: 0; margin: 0 0 22px; padding: 0; scroll-margin: 120px; transition: opacity .4s; }
   .qq.off { opacity: .35; pointer-events: none; }
@@ -660,6 +661,7 @@ const path = [
   .lv-radar { max-width: 320px; align-self: center; margin: -6px 0; }
   .lv-k { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: 22px; background: linear-gradient(140deg, rgba(36,72,245,.55), rgba(36,72,245,.12)); }
   .lv-l { font-size: 13px; color: rgba(255,255,255,.65); }
+  .lv-short { display: none; }
   .lv-v { font-size: 48px; line-height: 1.02; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
   .lv-s { font-size: 13.5px; color: rgba(255,255,255,.75); }
   .lv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -805,13 +807,13 @@ const path = [
   @media (max-width: 1080px) {
     .of-grid { grid-template-columns: 1fr 1fr; }
     .dg { grid-template-columns: 1fr; }
-    .dg-live { position: sticky; top: auto; bottom: 12px; z-index: 20; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 18px; border-radius: 24px; order: 2; box-shadow: 0 20px 50px -20px rgba(0,0,0,.6); }
-    .dg-live .lv-radar, .dg-live .lv-row, .dg-live .lv-top .lv-tag { display: none; }
-    .dg-live .lv-top { order: 2; }
-    .dg-live .lv-k { flex: 1; padding: 0; background: none; }
-    .dg-live .lv-v { font-size: 30px; }
-    .dg-live .lv-s { display: none; }
-    .dg-live .lv-btn { order: 3; padding: 10px 16px; font-size: 14px; }
+    /* Barre compacte collée en bas : gain à gauche, bouton à droite */
+    .dg-live { position: sticky; top: auto; bottom: 10px; z-index: 20; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 10px 10px 10px 18px; border-radius: 22px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.6); }
+    .dg-live .lv-radar, .dg-live .lv-row, .dg-live .lv-top .lv-tag, .dg-live .lv-s { display: none; }
+    .dg-live .lv-k { grid-column: 1; grid-row: 1; padding: 0; background: none; gap: 0; }
+    .dg-live .lv-top { grid-column: 1; grid-row: 2; font-size: 12px; }
+    .dg-live .lv-v { font-size: 26px; }
+    .dg-live .lv-btn { grid-column: 2; grid-row: 1 / span 2; padding: 11px 16px; font-size: 14px; }
   }
   @media (max-width: 900px) {
     .pf-stage { grid-template-columns: 1fr; padding: 26px; border-radius: 28px; }
@@ -824,12 +826,44 @@ const path = [
     .pth::before { display: none; }
   }
   @media (max-width: 1080px) { :global(#dock) { display: none !important; } }
+  @media (max-width: 1080px) { .lv-long { display: none; } .lv-short { display: inline; } .dg-live .lv-k .lv-l { font-size: 12px; } }
+  @media (max-width: 700px) {
+    .pf-hero { padding-block: 36px 56px; }
+    .pf-head { margin-bottom: 32px; }
+    .pf-lead { font-size: 18px; }
+    .pf-cta { flex-direction: column; align-items: stretch; width: 100%; }
+    .pf-cta .btn { justify-content: center; }
+    .pf-sh { margin-bottom: 32px; }
+    .dg-sec { padding-block: 64px; }
+    .rs { padding-block: 72px; }
+    .rs-head { margin-bottom: 36px; }
+    .rs-card { padding: 22px; border-radius: 24px; }
+    .rs-next { padding: 26px; }
+    .rs-next .btn { width: 100%; justify-content: center; }
+    .final { padding-block: 72px 110px; }
+    .qq legend { font-size: 17px; }
+    .op { padding: 12px; }
+    .op-t { font-size: 13.5px; }
+    .mt { padding: 24px; }
+    .st-kpi { padding: 18px; }
+    .st-v { font-size: 44px; }
+    /* Hypothèses : une carte par ligne */
+    .mt-table { padding: 6px 18px; }
+    .mt-table table { min-width: 0; }
+    .mt-table thead { display: none; }
+    .mt-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+    .mt-table tr:last-child { border-bottom: 0; }
+    .mt-table td { display: block; padding: 0; border: 0; }
+    .mt-table td:first-child { grid-column: 1 / -1; margin-bottom: 6px; }
+    .mt-table td.num::before { display: block; font-size: 11.5px; font-weight: 600; color: var(--dim); margin-bottom: 2px; }
+    .mt-table td.num:nth-child(2)::before { content: 'Valeur centrale'; }
+    .mt-table td.num:nth-child(3)::before { content: 'Fourchette tirée'; }
+  }
   @media (max-width: 620px) {
     .dg-inputs, .of-grid { grid-template-columns: 1fr; }
     .dg-main { padding: 20px; border-radius: 26px; }
     .lvr { padding: 26px; }
     .st-row { grid-template-columns: 1fr; }
-    .dg-live .lv-k .lv-l { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .v-fc, .v-act, .v-route, .v-end { opacity: 1; stroke-dashoffset: 0; }

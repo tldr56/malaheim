@@ -87,7 +87,7 @@ const lags = ['', 'lag1', 'lag2'];
       <div class="stack center sr-zoom" style="background: var(--ink); color: #fff; border-radius: 14px; padding: 64px 40px; gap: 18px">
         <h2 id="titre-contact" class="h2" style="color: #fff">Parlons de votre projet en 30 minutes</h2>
         <p style="margin: 0; font-size: 18px; max-width: 32em">Un appel gratuit pour cadrer votre besoin, savoir si le kit suffit, et vous proposer un forfait si vous voulez être accompagné. Sans engagement.</p>
-        <a class="btn btn-gold btn-lg" href={bookHref}>Réserver un appel <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-lg" style="background: #fff; color: #000" href={bookHref}>Réserver un appel <span class="arrow" aria-hidden="true">→</span></a>
         <p style="margin: 0; font-size: 15px">Ou écrivez à <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a></p>
       </div>
     </div>
@@ -117,4 +117,15 @@ const lags = ['', 'lag1', 'lag2'];
   .est td strong { display: block; font-size: 15.5px; color: var(--text-strong); }
   .est-d { display: block; color: var(--muted); font-size: 14px; margin-top: 3px; line-height: 1.45; }
   .est td.when { white-space: nowrap; color: var(--muted); font-size: 14px; }
+  @media (max-width: 700px) {
+    /* Missions : une carte par mission */
+    .est table { min-width: 0 !important; }
+    .est tr:last-child { border-bottom: 0; }
+    .est thead { display: none; }
+    .est tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .est td { display: block; padding: 0 !important; border: 0 !important; }
+    .est td:first-child { grid-column: 1 / -1; }
+    .est td.when { font-size: 13px; }
+    .est td.num { text-align: right; font-size: 13.5px; font-weight: 650; color: var(--cobalt); }
+  }
 </style>

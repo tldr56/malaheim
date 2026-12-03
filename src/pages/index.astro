@@ -179,7 +179,7 @@ const jsonLd = {
                   <a class="ans-adj" href="#simus"><span data-k="note">Profil type.</span> Ajuster à vos volumes</a>
                   <a class="btn btn-gold ans-cta" href={`/kits/${k.page}/`}>Le kit {s.code}, {SITE.kitPrice}</a>
                   {PERF.has(s.slug)
-                    ? <p class="ans-more ans-perf">Le logiciel n’est peut-être pas le premier levier : <a href="/performance/#diagnostic">diagnostic de performance gratuit</a></p>
+                    ? <p class="ans-more ans-perf">Le logiciel n’est peut-être pas le premier levier. <a href="/performance/#diagnostic">Faire le diagnostic de performance gratuit</a></p>
                     : <p class="ans-more"><a href={bookHref}>Parler 30 min à un expert</a> ou <a href={`/logiciels/${s.slug}/`}>lire le guide</a></p>}
                 </div>
               );
@@ -210,7 +210,7 @@ const jsonLd = {
           <ul class="d2-l"><li>S&amp;OP</li><li>Stocks</li><li>Production</li><li>Logistique</li></ul>
           <span class="btn btn-light d2-btn">Faire le diagnostic</span>
         </div>
-        <svg class="d2-viz" viewBox="-130 -130 260 260" aria-hidden="true">
+        <svg class="d2-viz" viewBox="-175 -135 350 275" aria-hidden="true">
           <polygon points="0,-110 110,0 0,110 -110,0" class="d2-g" /><polygon points="0,-82 82,0 0,82 -82,0" class="d2-g" /><polygon points="0,-55 55,0 0,55 -55,0" class="d2-g" />
           <polygon points="0,-94 88,0 0,70 -96,0" class="d2-tg" />
           <polygon points="0,-40 52,0 0,62 -46,0" class="d2-p" />
@@ -626,6 +626,7 @@ const jsonLd = {
 
   /* Démonstration des simulateurs */
   .simshow { background: var(--pearl); padding-block: 120px; scroll-margin-top: 40px; }
+  @media (max-width: 700px) { .simshow { padding-block: 72px; } .simshow .ms-big { font-size: 36px; } }
   .ms-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: fit-content; max-width: 100%; margin: 0 auto 28px; padding: 5px; border-radius: 999px; background: #e8e8ed; }
   .ms-pill { font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: none; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; transition: background-color .3s, color .3s; }
   .ms-pill.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -761,6 +762,7 @@ const jsonLd = {
   @media (prefers-reduced-motion: no-preference) { .d2-p { animation: d2b 4s var(--ease) infinite; } }
   @keyframes d2b { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35, 1.2); } }
   .ans-perf a { font-weight: 600; }
+  @media (max-width: 700px) { .flow { display: none; } }
   @media (max-width: 860px) { .pdoor { grid-template-columns: 1fr; padding: 32px 26px; } .d2-viz { max-width: 260px; } }
   .final { padding-block: 120px 160px; background: var(--pearl); }
   .final-in { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; }
