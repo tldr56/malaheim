@@ -3,8 +3,11 @@
 import Base from '../layouts/Base.astro';
 import Logo from '../components/Logo.astro';
 import { SITE } from '../config';
-import { AXES, INPUTS, HYP, LEVELS, SOURCES, NOT_COUNTED, analyse, defaults, histogram, money, pct } from '../lib/perf.js';
+import { AXES, INPUTS, HYP, LEVELS, SOURCES as PSRC, NOT_COUNTED, analyse, defaults, histogram, money, pct } from '../lib/perf.js';
+import { SCEN, RPARAMS, RINPUTS, RSOURCES, RHYP } from '../lib/risk.js';
+const SOURCES: Record<string, any> = { ...PSRC, ...RSOURCES };
 const SRC_IDS = Object.keys(SOURCES).filter((k) => k !== 'cabinet');
+const fr = (v: number) => v.toLocaleString('fr-FR');
 const srcNo = (k: string) => SRC_IDS.indexOf(k) + 1;
 
 const bookHref = SITE.bookingUrl || '/a-propos/#contact';
@@ -260,6 +263,137 @@ const path = [
         </div>
       </div>
 
+      <div class="rs-next">
+        <div>
+          <h3>Passer de l’estimation au plan d’action</h3>
+          <p>Le diagnostic sur site remplace nos hypothèses par vos données réelles, chiffre chaque perte et classe les chantiers par gain et par effort. Au forfait, prix fixe annoncé avant de démarrer.</p>
+        </div>
+        <a class="btn btn-gold btn-lg" href={bookHref}>Demander un diagnostic sur site</a>
+      </div>
+      <p class="rs-disc">Ordres de grandeur destinés à orienter une décision, pas un engagement de résultat. Les gains réels dépendent de vos données, de vos équipes et du plan mis en œuvre.</p>
+      <p class="rs-more"><a href="#annexe">Le calcul ligne par ligne, toutes les hypothèses et les sources sont en fin de page.</a></p>
+    </div>
+  </section>
+
+  <!-- Forces majeures : test de résistance -->
+  <section id="risques" class="section rk-sec" aria-labelledby="titre-rk">
+    <div class="wrap">
+      <div class="pf-sh">
+        <p class="eyebrow sr-up">Forces majeures</p>
+        <h2 id="titre-rk" class="h2 sr-up">Guerre, détroit fermé, pénurie. <span class="pf-blue">Combien de semaines tenez-vous ?</span></h2>
+        <p class="lead sr-up">Choisissez un événement. Votre stock est simulé semaine par semaine, sans préparation puis avec un stock stratégique. Vous voyez quand la rupture arrive, ce qu’elle coûte, et si se protéger est rentable.</p>
+      </div>
+
+      <div class="rk-pick">
+        <div class="rk-scen" role="radiogroup" aria-label="Événement">
+          {SCEN.map((sc, i) => (
+            <button type="button" role="radio" class="rk-sc" data-scen={sc.id} aria-checked={i === 0 ? 'true' : 'false'}>
+              <b>{sc.t}</b><span>{sc.s}</span>
+            </button>
+          ))}
+        </div>
+        <p class="rk-d" id="rk-d">{SCEN[0].d}</p>
+        <p class="rk-src" id="rk-src"></p>
+      </div>
+
+      <div class="rk">
+        <div class="rk-ctl">
+          <h3 class="rk-h" style="margin-top: 0">L’événement</h3>
+          <div class="rk-ps">
+            {RPARAMS.map((x) => (
+              <label class="rk-p">
+                <span class="rk-pt">{x.t}</span>
+                <b data-rkv={x.id}></b>
+                <input type="range" min={x.min} max={x.max} step={x.step} data-rkp={x.id} aria-label={x.t} />
+              </label>
+            ))}
+          </div>
+          <h3 class="rk-h">Votre exposition</h3>
+          <div class="rk-ps">
+            {RINPUTS.map((x) => (
+              <label class="rk-p">
+                <span class="rk-pt">{x.t}<small>{x.d}</small></span>
+                <b data-rkv={x.id}></b>
+                <input type="range" min={x.min} max={x.max} step={x.step} data-rki={x.id} aria-label={x.t} />
+              </label>
+            ))}
+          </div>
+          <p class="rk-note">Chiffre d’affaires, marge et stock viennent du diagnostic ci-dessus : <a href="#diagnostic">les modifier</a>.</p>
+        </div>
+
+        <div class="rk-out" aria-live="polite">
+          <div class="rk-top">
+            <div>
+              <span class="rk-l">Votre stock des articles touchés tient</span>
+              <b class="rk-big" id="rk-cover">0 semaine</b>
+            </div>
+            <div class="rk-rup" id="rk-rup"></div>
+          </div>
+          <div class="rk-chart">
+            <svg viewBox="0 0 640 250" id="rk-svg" preserveAspectRatio="none" aria-label="Stock des articles touchés, semaine par semaine"></svg>
+            <div class="rk-tip" id="rk-tip" hidden></div>
+            <div class="rk-leg"><span><i class="l-a"></i>Sans préparation</span><span><i class="l-b"></i>Avec stock stratégique</span><span><i class="l-s"></i>Besoins non servis</span><span><i class="l-e"></i>Durée de l’événement</span></div>
+          </div>
+          <div class="rk-k">
+            <div class="rk-kpi rk-bad"><span class="rk-l">Coût de l’événement sans préparation</span><b id="rk-ca">0</b><small id="rk-car"></small></div>
+            <div class="rk-kpi rk-good"><span class="rk-l">Avec <em id="rk-bw">4</em> semaines de stock stratégique</span><b id="rk-cb">0</b><small id="rk-cbr"></small></div>
+          </div>
+          <div class="rk-row">
+            <div><span class="rk-l">Marge perdue</span><b id="rk-m">0</b></div>
+            <div><span class="rk-l">Surcoût de transport</span><b id="rk-f">0</b></div>
+            <div><span class="rk-l">Ventes décalées</span><b id="rk-dl">0</b></div>
+            <div><span class="rk-l">Marchandise bloquée en mer</span><b id="rk-t">0</b></div>
+          </div>
+          <div class="rk-dec" id="rk-dec"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Offres -->
+  <section class="section pf-offers" aria-labelledby="titre-offres">
+    <div class="wrap">
+      <div class="pf-sh">
+        <p class="eyebrow sr-up">De l’estimation aux résultats</p>
+        <h2 id="titre-offres" class="h2 sr-up">Un chantier à la fois. <span class="pf-blue">Un prix fixe.</span></h2>
+        <p class="lead sr-up">Chaque mission a un périmètre, des livrables et un prix annoncés par écrit avant de démarrer, après un appel gratuit de 30 minutes.</p>
+      </div>
+      <ol class="pth sr-up" data-anim>
+        {path.map((p, i) => <li style={`--i:${i}`}><span class="pth-n">{p.n}</span><b>{p.t}</b><span>{p.d}</span></li>)}
+      </ol>
+      <div class="of-grid">
+        {offers.map((o, i) => (
+          <article class={`of sr-up lag${i} ${o.hi ? 'of-hi' : ''}`}>
+            <span class="of-when">{o.when}</span>
+            <h3>{o.t}</h3>
+            <p>{o.d}</p>
+            <span class="of-p">Forfait sur devis</span>
+          </article>
+        ))}
+      </div>
+      <p class="of-more sr-up">Ensuite, si vous le souhaitez, un pilotage au mois pour tenir les gains dans la durée. Et si le levier passe par un logiciel, nos <a href="/simulateurs/">simulateurs</a> chiffrent le projet.</p>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="titre-final-pf">
+    <div class="wrap final-in">
+      <span class="final-mark sr-zoom" aria-hidden="true"><Logo variant="mark" /></span>
+      <h2 id="titre-final-pf" class="h2 sr-up">Commencez par le chiffre.</h2>
+      <p class="lead sr-up lag1">Trois minutes pour savoir où regarder. Trente pour en parler.</p>
+      <div class="final-cta sr-up lag2">
+        <a class="btn btn-gold btn-lg" href="#diagnostic">Lancer le diagnostic</a>
+        <a class="btn btn-line btn-lg" href={bookHref}>Réserver un appel gratuit</a>
+      </div>
+    </div>
+  </section>
+  <!-- Annexe : calcul détaillé et hypothèses -->
+  <section id="annexe" class="rs anx still" aria-labelledby="titre-anx">
+    <div class="wrap">
+      <div class="anx-head">
+        <p class="rs-k">Annexe</p>
+        <h2 id="titre-anx" class="anx-title">Le calcul détaillé, les hypothèses et les sources.</h2>
+        <p class="rs-lead">Tout ce qui produit les chiffres de cette page, avec vos réglages. Rien n’est caché.</p>
+      </div>
       <div class="rs-card rs-calc" id="le-calcul">
         <div class="rs-ch"><h3>Le calcul, ligne par ligne</h3><span>Avec vos chiffres et leurs sources</span></div>
         <div class="use">
@@ -293,14 +427,28 @@ const path = [
         </div>
       </div>
 
-      <div class="rs-next">
-        <div>
-          <h3>Passer de l’estimation au plan d’action</h3>
-          <p>Le diagnostic sur site remplace nos hypothèses par vos données réelles, chiffre chaque perte et classe les chantiers par gain et par effort. Au forfait, prix fixe annoncé avant de démarrer.</p>
-        </div>
-        <a class="btn btn-gold btn-lg" href={bookHref}>Demander un diagnostic sur site</a>
+      <div class="rs-card rs-calc">
+        <div class="rs-ch"><h3>Le test de résistance, ligne par ligne</h3><span>Événement et exposition choisis</span></div>
+        <div class="lg" id="rk-ledger"></div>
       </div>
-      <p class="rs-disc">Ordres de grandeur destinés à orienter une décision, pas un engagement de résultat. Les gains réels dépendent de vos données, de vos équipes et du plan mis en œuvre.</p>
+
+      <div class="rs-card rs-hyp">
+        <div class="rs-ch"><h3>Les paramètres des événements</h3><span>Valeurs de départ et fourchette tirée</span></div>
+        <p class="rs-note" style="margin-top: 0">Dans les 1 000 scénarios du test, chaque paramètre est tiré dans la fourchette de l’événement, recalée sur votre valeur si vous la modifiez ; pour un événement personnalisé, de moins 40 % à plus 40 %. La part de clients perdus pendant une rupture longue est tirée entre {RHYP[0].lo} et {RHYP[0].hi} %.</p>
+        <div class="rk-tab">
+          <table>
+            <thead><tr><th>Événement</th>{RPARAMS.map((x) => <th>{x.t}</th>)}<th>Source</th></tr></thead>
+            <tbody>{SCEN.map((sc) => <tr><td><b>{sc.t}</b><small>{sc.s}</small></td>{RPARAMS.map((x) => <td class="num">{fr(sc.p[x.id][1])} {x.unit}<small>{fr(sc.p[x.id][0])} à {fr(sc.p[x.id][2])}</small></td>)}<td class="src">{sc.src.map((k) => k === 'cabinet' ? 'Cabinet' : RSOURCES[k].t.split(',')[0]).join(', ')}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <ul class="rk-assume">
+          <li>{RHYP[0].t} : {RHYP[0].c} %. {RHYP[0].d}</li>
+          <li>Le besoin des articles touchés est votre coût des ventes multiplié par la part de vos achats touchée, réparti sur 52 semaines.</li>
+          <li>Le stock de départ est votre stock actif (hors dormant) multiplié par cette même part et par la part réellement utilisable.</li>
+          <li>Le seuil de rentabilité du stock stratégique compare son coût de possession annuel au coût qu’il évite : si l’événement a plus de chances que ce seuil de survenir dans l’année, se protéger est rentable.</li>
+          <li>Non compté : pénalités clients, arrêt de lignes de production, hausse du prix d’achat des matières, perte de parts de marché durable.</li>
+        </ul>
+      </div>
     </div>
   </section>
 
@@ -350,46 +498,12 @@ const path = [
     </div>
   </section>
 
-  <!-- Offres -->
-  <section class="section pf-offers" aria-labelledby="titre-offres">
-    <div class="wrap">
-      <div class="pf-sh">
-        <p class="eyebrow sr-up">De l’estimation aux résultats</p>
-        <h2 id="titre-offres" class="h2 sr-up">Un chantier à la fois. <span class="pf-blue">Un prix fixe.</span></h2>
-        <p class="lead sr-up">Chaque mission a un périmètre, des livrables et un prix annoncés par écrit avant de démarrer, après un appel gratuit de 30 minutes.</p>
-      </div>
-      <ol class="pth sr-up" data-anim>
-        {path.map((p, i) => <li style={`--i:${i}`}><span class="pth-n">{p.n}</span><b>{p.t}</b><span>{p.d}</span></li>)}
-      </ol>
-      <div class="of-grid">
-        {offers.map((o, i) => (
-          <article class={`of sr-up lag${i} ${o.hi ? 'of-hi' : ''}`}>
-            <span class="of-when">{o.when}</span>
-            <h3>{o.t}</h3>
-            <p>{o.d}</p>
-            <span class="of-p">Forfait sur devis</span>
-          </article>
-        ))}
-      </div>
-      <p class="of-more sr-up">Ensuite, si vous le souhaitez, un pilotage au mois pour tenir les gains dans la durée. Et si le levier passe par un logiciel, nos <a href="/simulateurs/">simulateurs</a> chiffrent le projet.</p>
-    </div>
-  </section>
-
-  <section class="final" aria-labelledby="titre-final-pf">
-    <div class="wrap final-in">
-      <span class="final-mark sr-zoom" aria-hidden="true"><Logo variant="mark" /></span>
-      <h2 id="titre-final-pf" class="h2 sr-up">Commencez par le chiffre.</h2>
-      <p class="lead sr-up lag1">Trois minutes pour savoir où regarder. Trente pour en parler.</p>
-      <div class="final-cta sr-up lag2">
-        <a class="btn btn-gold btn-lg" href="#diagnostic">Lancer le diagnostic</a>
-        <a class="btn btn-line btn-lg" href={bookHref}>Réserver un appel gratuit</a>
-      </div>
-    </div>
-  </section>
 </Base>
 
 <script>
-  import { AXES, INPUTS, HYP, SOURCES, analyse, defaults, histogram, money, pct, steps } from '../lib/perf.js';
+  import { AXES, INPUTS, HYP, SOURCES as PSRC, analyse, defaults, histogram, money, pct, num, steps } from '../lib/perf.js';
+  import { SCEN, RPARAMS, RINPUTS, RSOURCES, RHYP, rdefaults, presetOf, stress, stressMC } from '../lib/risk.js';
+  const SOURCES: Record<string, any> = { ...PSRC, ...RSOURCES };
   const SRC_IDS = Object.keys(SOURCES).filter((k) => k !== 'cabinet');
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -432,17 +546,20 @@ const path = [
 
   // ---------- État du diagnostic (partageable par lien)
   type S = ReturnType<typeof defaults>;
+  let rkShared: any = null;
   function load(): S | null {
     try {
       const m = location.hash.match(/d=([A-Za-z0-9+/=_-]+)/); if (!m) return null;
       const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
       const d = defaults();
+      if (o.r) rkShared = o.r;
       return { inputs: { ...d.inputs, ...o.i }, answers: { ...d.answers, ...o.a }, hyp: { ...d.hyp, ...o.h }, noProd: !!o.n, use: o.u === 'service' ? 'service' : 'stock' };
     } catch { return null; }
   }
   const shared = load();
   const st: S = shared || defaults();
-  const link = () => { const o = { i: st.inputs, a: st.answers, h: st.hyp, n: st.noProd ? 1 : 0, u: st.use }; return `${location.origin}${location.pathname}#d=${btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_')}`; };
+  const rk: any = rkShared ? { ...rdefaults(), ...rkShared, p: { ...rdefaults().p, ...(rkShared.p || {}) } } : rdefaults();
+  const link = () => { const o = { i: st.inputs, a: st.answers, h: st.hyp, n: st.noProd ? 1 : 0, u: st.use, r: rk }; return `${location.origin}${location.pathname}#d=${btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_')}`; };
 
   const live = radar('lv-poly', (i) => document.getElementById(`lv-pt${i}`) as unknown as SVGCircleElement);
   let R = analyse(st);
@@ -504,6 +621,8 @@ const path = [
     $$('.dg-step[data-ax="prod"] .qq').forEach((q) => q.classList.toggle('off', st.noProd));
     $$('.lv-btn').forEach((b) => b.classList.toggle('ready', R.answered >= R.total));
     if (!$('#resultat')!.hidden) result();
+    annex();
+    risk();
     if (R.answered >= R.total && !sent) { sent = true; fetch('/api/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ event: 'performance', sim: 'perf', verdict: `Gain ${money(R.mc.p50)} par an`, budget: `Trésorerie ${money(R.c.cash)}` }) }).catch(() => {}); }
   }
 
@@ -536,20 +655,119 @@ const path = [
     // Priorités
     const max = Math.max(...R.by.map((b) => b.v), 1);
     $('#rs-prio')!.innerHTML = R.by.map((b, i) => { const m = R.m[b.id]; return `<li class="${i === 0 ? 'top' : ''}"><div class="pr-h"><span class="pr-t">${b.axis.t}</span><b>${m.na ? 'non concerné' : money(b.v) + ' / an'}</b></div><div class="pr-bar"><i style="--w:${(b.v / max) * 100}%;--i:${i}"></i></div><div class="pr-m"><span>Maturité ${m.na ? 'sans objet' : m.score + ' / 100'}</span><span class="lvl lvl${m.na ? 'x' : Math.min(3, Math.floor(m.s * 4 - 1e-9))}">${m.na ? '' : m.level}</span>${i === 0 ? '<span class="pr-first">Premier chantier</span>' : ''}</div></li>`; }).join('');
+    $('#resultat')!.classList.toggle('still', !anim);
+  }
+  const tag = (k: string) => (!k ? '' : k === 'cabinet' ? '<span class="lg-s cab">cabinet</span>' : `<a class="lg-s" href="#src-${k}">source ${SRC_IDS.indexOf(k) + 1}</a>`);
+  const ledger = (groups: any[]) => { let i = 0; return groups.map((g) => `<div class="lg-g"><h4>${g.t}</h4>${g.rows.map((r: any) => `<div class="lg-r ${r.once ? 'once' : ''} ${r.info ? 'info' : ''}" style="--i:${i++}"><span class="lg-k">${r.k}${tag(r.src)}</span><span class="lg-f">${r.f}</span><span class="lg-n">${r.n}</span><b class="lg-v">${r.v}</b></div>`).join('')}</div>`).join(''); };
+  function annex() {
     // Calcul
-    const groups = steps(R, st.inputs, st.noProd); let i = 0;
-    const tag = (k: string) => (!k ? '' : k === 'cabinet' ? '<span class="lg-s cab">cabinet</span>' : `<a class="lg-s" href="#src-${k}">source ${SRC_IDS.indexOf(k) + 1}</a>`);
-    $('#rs-ledger')!.innerHTML = groups.map((g) => `<div class="lg-g"><h4>${g.t}</h4>${g.rows.map((r: any) => `<div class="lg-r ${r.once ? 'once' : ''} ${r.info ? 'info' : ''}" style="--i:${i++}"><span class="lg-k">${r.k}${tag(r.src)}</span><span class="lg-f">${r.f}</span><span class="lg-n">${r.n}</span><b class="lg-v">${r.v}</b></div>`).join('')}</div>`).join('');
+    const groups = steps(R, st.inputs, st.noProd);
+    $('#rs-ledger')!.innerHTML = ledger(groups);
+    tw($('#rs-tot'), `${money(R.c.annual)} / an`);
     tw($('#rs-cut'), money(R.c.stockCut));
     $$('[data-use]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.use === st.use)));
     // Hypothèses
     HYP.forEach((h) => { const v = st.hyp[h.id]; const b = $(`[data-hv="${h.id}"]`); if (b) b.textContent = `${v} ${h.unit}`; const r = $(`[data-hr="${h.id}"]`); if (r) r.textContent = `tirée entre ${Math.round(v * h.lo / h.c * 10) / 10} et ${Math.round(v * h.hi / h.c * 10) / 10}`; const rg = $(`[data-hyp="${h.id}"]`) as HTMLInputElement; if (rg && +rg.value !== v) rg.value = String(v); if (rg) rg.style.setProperty('--p', `${((v - h.min) / (h.max - h.min)) * 100}%`); });
-    $('#resultat')!.classList.toggle('still', !anim);
   }
+  // ---------- Forces majeures
+  const RP = Object.fromEntries([...RPARAMS, ...RINPUTS].map((x) => [x.id, x]));
+  const fmtP = (id: string, v: number) => `${num(v, v % 1 ? 1 : 0)} ${RP[id].unit}`;
+  const setRange = (el: HTMLInputElement, v: number) => { const x = RP[el.dataset.rkp || el.dataset.rki!]; el.value = String(v); el.style.setProperty('--p', `${((v - x.min) / (x.max - x.min)) * 100}%`); };
+  $$('[data-rkp]').forEach((el) => el.addEventListener('input', () => { rk.p[el.dataset.rkp!] = +(el as HTMLInputElement).value; rk.scen = 'perso'; risk(); }));
+  $$('[data-rki]').forEach((el) => el.addEventListener('input', () => { rk[el.dataset.rki!] = +(el as HTMLInputElement).value; risk(); }));
+  $$('[data-scen]').forEach((b) => b.addEventListener('click', () => { rk.scen = b.dataset.scen; rk.p = presetOf(rk.scen); risk(true); }));
+  let rkLast: any = null;
+  function risk(anim = false) {
+    const sc = SCEN.find((x) => x.id === rk.scen);
+    $$('[data-scen]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.scen === rk.scen)));
+    $('#rk-d')!.textContent = sc ? sc.d : 'Événement personnalisé : réglez chaque paramètre.';
+    $('#rk-src')!.innerHTML = sc ? sc.src.map((k) => k === 'cabinet' ? 'Paramètres : hypothèse du cabinet' : `<a href="#src-${k}">${SOURCES[k].t.split(',')[0]}</a>`).join(', ') : '';
+    $$('[data-rkp]').forEach((el) => { const id = el.dataset.rkp!; setRange(el as HTMLInputElement, rk.p[id]); $(`[data-rkv="${id}"]`)!.textContent = fmtP(id, rk.p[id]); });
+    $$('[data-rki]').forEach((el) => { const id = el.dataset.rki!; setRange(el as HTMLInputElement, rk[id]); $(`[data-rkv="${id}"]`)!.textContent = fmtP(id, rk[id]); });
+    const P = st.inputs; const h = { lost: RHYP[0].c / 100, hold: st.hyp.hold / 100 };
+    const s = stress(P, rk, h); const mc = stressMC(P, rk, h, [RHYP[0].lo / 100, RHYP[0].hi / 100]);
+    rkLast = s;
+    tw($('#rk-cover'), `${num(s.cover, 1)} semaine${s.cover >= 2 ? 's' : ''}`);
+    $('#rk-rup')!.innerHTML = s.a.first < 0 ? '<span class="ok">Aucune rupture sur ce scénario</span>' : `<span class="ko">Rupture en semaine ${s.a.first + 1}</span>`;
+    tw($('#rk-ca'), money(s.costA)); $('#rk-car')!.textContent = `entre ${money(mc.a10)} et ${money(mc.a90)} dans 80 % des scénarios`;
+    tw($('#rk-cb'), money(s.costB)); $('#rk-cbr')!.textContent = `entre ${money(mc.b10)} et ${money(mc.b90)}`;
+    $('#rk-bw')!.textContent = String(rk.buffer);
+    tw($('#rk-m'), money(s.a.lostMargin)); tw($('#rk-f'), money(s.freight)); tw($('#rk-dl'), money(s.a.delayed)); tw($('#rk-t'), money(s.transitCash));
+    // Décision : stock stratégique
+    let dec = `<b>Pour ne manquer de rien : ${num(Math.ceil(s.needWeeks * 2) / 2, 1)} semaines de stock stratégique</b>, soit ${money(s.needWeeks * s.D)} immobilisés.`;
+    if (s.needWeeks <= 0) dec = '<b>Votre stock couvre cet événement.</b> Le risque porte sur le surcoût de transport, pas sur la rupture.';
+    if (rk.buffer > 0) {
+      dec += ` Vos ${rk.buffer} semaines testées coûtent ${money(s.bufHold)} par an et évitent ${money(s.avoided)} si l’événement survient.`;
+      dec += s.avoided <= 0 ? ' <span class="ko">Elles n’évitent rien ici : réduisez-les.</span>' : s.breakEven >= 1 ? ' <span class="ko">Même si l’événement arrivait chaque année, ce stock coûterait plus qu’il n’évite.</span>' : ` <span class="ok">Rentable si l’événement a plus de ${pct(s.breakEven, 0)} de chances de survenir dans l’année.</span>`;
+    }
+    $('#rk-dec')!.innerHTML = dec;
+    chart(s, anim);
+    // Registre du test
+    const cogs = s.cogs;
+    $('#rk-ledger')!.innerHTML = ledger([
+      { t: 'Besoin et stock des articles touchés', rows: [
+        { k: 'Besoin hebdomadaire touché', f: 'CA × (1 − marge) × part touchée ÷ 52', n: `${money(P.ca * 1000)} × ${pct(1 - P.marge / 100)} × ${pct(rk.expo / 100)} ÷ 52`, v: money(s.D), src: '' },
+        { k: 'Stock utilisable au départ', f: 'Stock actif × part touchée × part utilisable', n: `${money(P.stock * (1 - P.dorm / 100))} × ${pct(rk.expo / 100)} × ${pct(rk.usable / 100)}`, v: money(s.S0), src: 'cabinet' },
+        { k: 'Couverture', f: 'Stock utilisable ÷ besoin hebdomadaire', n: `${money(s.S0)} ÷ ${money(s.D)}`, v: `${num(s.cover, 1)} sem.`, src: '' },
+      ] },
+      { t: 'L’événement, sans préparation', rows: [
+        { k: 'Besoins non servis', f: 'Somme, semaine par semaine, de besoin − stock − livraisons', n: `simulation sur ${s.a.H} semaines`, v: money(s.a.shortage), src: '' },
+        { k: 'Ventes perdues', f: 'Besoins non servis ÷ (1 − marge) × clients perdus', n: `${money(s.a.shortage)} ÷ ${pct(1 - P.marge / 100)} × ${pct(h.lost)}`, v: money(s.a.lostSales), src: 'cabinet' },
+        { k: 'Marge perdue', f: 'Ventes perdues × marge', n: `${money(s.a.lostSales)} × ${pct(P.marge / 100)}`, v: money(s.a.lostMargin), src: '' },
+        { k: 'Surcoût de transport', f: 'Transport × part du flux × hausse × durée ÷ 52', n: `${money(P.tr)} × ${pct(rk.frExpo / 100)} × ${pct(rk.p.freight / 100)} × ${num(rk.p.dur, 0)} ÷ 52`, v: money(s.freight), src: sc ? sc.src[0] : '' },
+        { k: 'Marchandise bloquée en mer', f: 'Besoin hebdomadaire × semaines de transit en plus', n: `${money(s.D)} × ${num(rk.p.transit, 1)}`, v: money(s.transitCash), info: true, src: sc ? sc.src[0] : '' },
+        { k: 'Coût de financement de ce stock en mer', f: 'Marchandise bloquée × coût de possession × durée ÷ 52', n: `${money(s.transitCash)} × ${pct(h.hold)} × ${num(rk.p.dur, 0)} ÷ 52`, v: money(s.transitCost), src: 'lalonde' },
+        { k: 'Coût de l’événement', f: 'Marge perdue + transport + financement', n: '', v: money(s.costA), src: '' },
+      ] },
+      { t: 'Avec le stock stratégique', rows: [
+        { k: 'Stock stratégique', f: 'Semaines testées × besoin hebdomadaire', n: `${rk.buffer} × ${money(s.D)}`, v: money(s.B), once: true, src: '' },
+        { k: 'Coût annuel du stock stratégique', f: 'Stock stratégique × coût de possession', n: `${money(s.B)} × ${pct(h.hold)}`, v: `${money(s.bufHold)} / an`, src: 'lalonde' },
+        { k: 'Coût de l’événement avec ce stock', f: 'Même simulation, stock de départ augmenté', n: '', v: money(s.costB), src: '' },
+        { k: 'Seuil de rentabilité', f: 'Coût annuel du stock ÷ coût évité', n: `${money(s.bufHold)} ÷ ${money(s.avoided)}`, v: s.avoided > 0 ? (s.breakEven >= 1 ? 'jamais rentable' : `${pct(s.breakEven)} par an`) : 'sans objet', src: '' },
+      ] },
+    ]);
+    void cogs;
+  }
+  function chart(s: any, anim: boolean) {
+    const W = 640, H = 250, pad = { l: 8, r: 8, t: 14, b: 40 };
+    const a = s.a.series, b = s.b.series, n = a.length;
+    const ymax = Math.max(...b, ...a, s.D) * 1.08 || 1;
+    const smax = Math.max(...s.a.short, s.D * 0.2);
+    const x = (i: number) => pad.l + (i / (n - 1)) * (W - pad.l - pad.r);
+    const base = H - pad.b; const y = (v: number) => pad.t + (1 - v / ymax) * (base - pad.t);
+    const path = (arr: number[]) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    const ev0 = x(0), ev1 = x(Math.min(n - 1, Math.max(rk.p.dur, rk.p.delay)));
+    let g = `<rect x="${ev0}" y="${pad.t}" width="${ev1 - ev0}" height="${base - pad.t}" class="rk-ev"/>`;
+    [0.25, 0.5, 0.75].forEach((f) => { g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(ymax * f)}" y2="${y(ymax * f)}" class="rk-grid" vector-effect="non-scaling-stroke"/>`; });
+    s.a.short.forEach((v: number, i: number) => { if (v > 0) { const h = (v / smax) * (pad.b - 12); g += `<rect x="${(x(i) + 1).toFixed(1)}" y="${base + 2}" width="${Math.max(2, x(i + 1) - x(i) - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="rk-sh"/>`; } });
+    g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${base}" y2="${base}" class="rk-base" vector-effect="non-scaling-stroke"/>`;
+    g += `<path d="${path(b)}" class="rk-lb ${anim ? 'draw' : ''}" vector-effect="non-scaling-stroke" pathLength="1"/>`;
+    g += `<path d="${path(a)}" class="rk-la ${anim ? 'draw' : ''}" vector-effect="non-scaling-stroke" pathLength="1"/>`;
+    g += `<line id="rk-x" x1="0" x2="0" y1="${pad.t}" y2="${base}" class="rk-cross" vector-effect="non-scaling-stroke" style="display:none"/>`;
+    const svg = $('#rk-svg')!; svg.innerHTML = g;
+    (svg as any)._m = { x, n, W, a, b, short: s.a.short };
+  }
+  const svgEl = $('#rk-svg');
+  svgEl?.addEventListener('pointermove', (e) => {
+    const m = (svgEl as any)._m; if (!m) return; const rct = svgEl.getBoundingClientRect();
+    const fx = ((e.clientX - rct.left) / rct.width) * m.W; let i = 0; let best = 1e9;
+    for (let k = 0; k < m.n; k++) { const d = Math.abs(m.x(k) - fx); if (d < best) { best = d; i = k; } }
+    const cl = document.getElementById('rk-x'); if (cl) { cl.setAttribute('x1', String(m.x(i))); cl.setAttribute('x2', String(m.x(i))); cl.style.display = ''; }
+    const tip = $('#rk-tip')!; tip.hidden = false;
+    tip.innerHTML = `<b>Semaine ${i}</b><span><i class="l-a"></i>Sans préparation : ${money(m.a[i])}</span><span><i class="l-b"></i>Avec stock stratégique : ${money(m.b[i])}</span>${m.short[i - 1] > 0 ? `<span><i class="l-s"></i>Besoin non servi : ${money(m.short[i - 1])}</span>` : ''}`;
+    const px = (m.x(i) / m.W) * rct.width; tip.style.left = `${Math.min(rct.width - 200, Math.max(0, px + 12))}px`;
+  });
+  svgEl?.addEventListener('pointerleave', () => { $('#rk-tip')!.hidden = true; const cl = document.getElementById('rk-x'); if (cl) cl.style.display = 'none'; });
+
   $$('[data-use]').forEach((b) => b.addEventListener('click', () => { st.use = b.dataset.use === 'service' ? 'service' : 'stock'; update(); }));
   $$('[data-hyp]').forEach((rg) => rg.addEventListener('input', () => { st.hyp[rg.dataset.hyp!] = +(rg as HTMLInputElement).value; update(); }));
   $('#rs-reset')?.addEventListener('click', () => { HYP.forEach((h) => { st.hyp[h.id] = h.c; }); update(); });
   $('#rs-share')?.addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; const u = link(); try { await navigator.clipboard.writeText(u); b.textContent = 'Lien copié'; } catch { history.replaceState(null, '', u); b.textContent = 'Lien dans la barre d’adresse'; } setTimeout(() => { b.textContent = 'Copier le lien de ce diagnostic'; }, 2600); });
+
+  // La pastille flottante s'efface au-dessus des zones de calcul pour ne rien masquer
+  const dockEl = document.getElementById('dock'); const busy = new Set<Element>();
+  if (dockEl) { const io = new IntersectionObserver((en) => { en.forEach((e) => (e.isIntersecting ? busy.add(e.target) : busy.delete(e.target))); dockEl.style.opacity = busy.size ? '0' : ''; dockEl.style.pointerEvents = busy.size ? 'none' : ''; }, { threshold: 0.05 });
+    ['resultat', 'risques', 'annexe', 'calcul'].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); }); }
 
   update();
   if (shared) { goto(R.answered >= R.total ? 4 : 0); if (R.answered >= R.total) setTimeout(show, 300); }
@@ -882,6 +1100,86 @@ const path = [
 
   @keyframes shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
 
+
+  /* ---------- Forces majeures */
+  .rk-sec { background: #fff; scroll-margin-top: 60px; }
+  .rk { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+  .rk-ctl { padding: 28px; border-radius: 32px; background: var(--pearl); }
+  .rk-pick { margin-bottom: 20px; }
+  .rk-scen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .rk-sc { background: var(--pearl) !important; }
+  .rk-sc { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 14px 16px; border: 1.5px solid transparent; border-radius: 18px; background: #fff; font: inherit; color: var(--ink); cursor: pointer; transition: border-color .3s, box-shadow .3s, transform .3s var(--ease); }
+  .rk-sc:hover { transform: translateY(-2px); }
+  .rk-sc b { font-size: 16px; letter-spacing: -0.02em; }
+  .rk-sc span { font-size: 12.5px; color: var(--muted); }
+  .rk-sc[aria-checked=true] { border-color: #2448f5; box-shadow: 0 0 0 4px rgba(36,72,245,.12); }
+  .rk-d { max-width: 52em; margin: 16px 0 4px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+  .rk-src { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .rk-src :global(a) { color: #2448f5; }
+  .rk-h { margin: 22px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--dim); }
+  .rk-ps { display: flex; flex-direction: column; gap: 4px; }
+  .rk-p { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+  .rk-pt { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .rk-pt small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .rk-p b { font-size: 16px; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rk-p input[type=range] { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #2448f5 var(--p, 50%), #dcdce2 var(--p, 50%)); cursor: pointer; }
+  .rk-note { margin: 14px 0 0; font-size: 12.5px; color: var(--muted); }
+  .rk-note a { color: #2448f5; }
+  .rk-out { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 32px; color: #fff; background: radial-gradient(600px 380px at 100% 0%, rgba(194,65,58,.32), transparent 60%), #000; }
+  .rk-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .rk-l { display: block; font-size: 13px; color: rgba(255,255,255,.65); }
+  .rk-big { display: block; font-size: clamp(40px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .rk-rup :global(span) { display: inline-block; padding: 7px 13px; border-radius: 999px; font-size: 13.5px; font-weight: 700; }
+  .rk-rup :global(.ko), .rk-dec :global(.ko) { color: #ff8a80; }
+  .rk-rup :global(span.ko) { background: rgba(194,65,58,.22); }
+  .rk-rup :global(.ok), .rk-dec :global(.ok) { color: #5ee0a0; }
+  .rk-rup :global(span.ok) { background: rgba(94,224,160,.14); }
+  .rk-chart { position: relative; padding: 14px 14px 10px; border-radius: 22px; background: rgba(255,255,255,.04); }
+  #rk-svg { width: 100%; height: 230px; display: block; overflow: visible; touch-action: pan-y; }
+  #rk-svg :global(.rk-ev) { fill: rgba(194,65,58,.12); }
+  #rk-svg :global(.rk-grid) { stroke: rgba(255,255,255,.08); }
+  #rk-svg :global(.rk-base) { stroke: rgba(255,255,255,.35); }
+  #rk-svg :global(.rk-la) { fill: none; stroke: rgba(255,255,255,.85); stroke-width: 2.5; stroke-linejoin: round; }
+  #rk-svg :global(.rk-lb) { fill: none; stroke: #8fa2ff; stroke-width: 2.5; stroke-linejoin: round; }
+  #rk-svg :global(.draw) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s var(--ease) forwards; }
+  #rk-svg :global(.rk-sh) { fill: #ff6b5e; }
+  #rk-svg :global(.rk-cross) { stroke: rgba(255,255,255,.5); stroke-dasharray: 3 3; }
+  .rk-tip { position: absolute; top: 12px; z-index: 2; display: flex; flex-direction: column; gap: 3px; min-width: 190px; padding: 10px 12px; border-radius: 12px; background: #fff; color: #000; font-size: 12.5px; box-shadow: 0 14px 30px -10px rgba(0,0,0,.6); pointer-events: none; }
+  .rk-tip :global(b) { font-size: 13px; }
+  .rk-tip :global(span), .rk-leg span { display: inline-flex; align-items: center; gap: 6px; }
+  .rk-tip :global(i), .rk-leg i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; }
+  .rk-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: rgba(255,255,255,.65); }
+  :global(.l-a) { background: rgba(255,255,255,.85); } :global(.l-b) { background: #8fa2ff; } :global(.l-s) { background: #ff6b5e; height: 8px !important; } :global(.l-e) { background: rgba(194,65,58,.35); height: 8px !important; }
+  .rk-k { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rk-kpi { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 20px; }
+  .rk-kpi b { font-size: 32px; letter-spacing: -0.045em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .rk-kpi small { font-size: 12px; color: rgba(255,255,255,.6); }
+  .rk-kpi em { font-style: normal; }
+  .rk-bad { background: linear-gradient(140deg, rgba(194,65,58,.45), rgba(194,65,58,.12)); }
+  .rk-good { background: linear-gradient(140deg, rgba(36,72,245,.5), rgba(36,72,245,.12)); }
+  .rk-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .rk-row div { padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); }
+  .rk-row b { display: block; margin-top: 4px; font-size: 18px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .rk-row .rk-l { font-size: 11.5px; }
+  .rk-dec { padding: 16px 18px; border-radius: 18px; background: rgba(255,255,255,.08); font-size: 14.5px; line-height: 1.55; color: rgba(255,255,255,.85); }
+  .rk-dec :global(b) { color: #fff; }
+
+  /* ---------- Annexe */
+  .rs-more { margin: 10px 0 0; font-size: 13.5px; }
+  .rs-more a { color: #8fa2ff; }
+  .anx { padding-block: 100px 90px; }
+  .anx-head { display: flex; flex-direction: column; gap: 12px; max-width: 860px; margin-bottom: 40px; }
+  .anx-title { margin: 0; color: #fff; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.045em; }
+  .anx .rs-card { margin-bottom: 18px; }
+  .rk-tab { overflow-x: auto; margin-top: 12px; }
+  .rk-tab table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13.5px; }
+  .rk-tab th { text-align: left; font-size: 11.5px; font-weight: 650; color: rgba(255,255,255,.5); padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.12); vertical-align: bottom; }
+  .rk-tab td { padding: 12px 8px; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: top; }
+  .rk-tab td small { display: block; font-size: 11.5px; color: rgba(255,255,255,.5); margin-top: 2px; }
+  .rk-tab td.num { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .rk-tab td.src { font-size: 12px; color: rgba(255,255,255,.65); }
+  .rk-assume { margin: 18px 0 0; padding-left: 18px; color: rgba(255,255,255,.7); font-size: 13.5px; line-height: 1.6; }
+
   /* ---------- Écrans moyens et mobiles */
   @media (max-width: 1080px) {
     .of-grid { grid-template-columns: 1fr 1fr; }
@@ -894,6 +1192,7 @@ const path = [
     .dg-live .lv-v { font-size: 26px; }
     .dg-live .lv-btn { grid-column: 2; grid-row: 1 / span 2; padding: 11px 16px; font-size: 14px; }
   }
+  @media (max-width: 980px) { .rk { grid-template-columns: 1fr; } .rk-out { position: static; order: -1; } .rk-scen { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 900px) {
     .pf-stage { grid-template-columns: 1fr; padding: 26px; border-radius: 28px; }
     .lvr-grid, .mt-grid, .rs-grid, .hy { grid-template-columns: 1fr; }
@@ -940,6 +1239,12 @@ const path = [
     .mt-table td.src { grid-column: 1 / -1; }
     .mt-table td.src::before { content: 'Source : '; }
     .srcs { padding: 22px 20px; }
+    .rk-ctl, .rk-out { padding: 20px; border-radius: 26px; }
+    .rk-row { grid-template-columns: 1fr 1fr; }
+    .rk-k { grid-template-columns: 1fr; }
+    .rk-scen { grid-template-columns: 1fr 1fr; }
+    #rk-svg { height: 190px; }
+    .anx { padding-block: 64px; }
     .lg-tot { flex-direction: column; align-items: flex-start; gap: 2px; } .lg-tot b { white-space: nowrap; }
     .use-s { border-radius: 18px; } .use-s button { flex: 1 1 100%; text-align: left; }
   }
