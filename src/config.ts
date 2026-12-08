@@ -5,7 +5,7 @@ export const SITE = {
   tagline: 'Le bon logiciel supply chain, choisi sur des chiffres',
   author: 'Robin Thomas-Le Déoré',
   url: 'https://www.malaheim.com',
-  // Lien de paiement Lemon Squeezy du kit (vide tant que la SASU n'est pas immatriculée).
+  // Lien de paiement Stripe du kit (Payment Link Stripe, vide tant que la SASU n'est pas immatriculée).
   kitCheckoutUrl: '',
   // Lien de reservation Cal.com pour l'appel de 30 minutes (agenda Google Workspace de rtld@malaheim.com).
   bookingUrl: 'https://cal.com/malaheim-consulting',
