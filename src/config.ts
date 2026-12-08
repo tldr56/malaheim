@@ -28,6 +28,9 @@ export const SITE = {
   creditPrice: '19 € HT',
   packPrice: '69 € HT',
   proPrice: '390 € HT par an',
+  // Le Pass Pro est un tarif individuel (un utilisateur) ; plusieurs utilisateurs d'une entreprise : sur devis
+  proNote: 'Tarif individuel, un utilisateur',
+  teamContact: 'mailto:contact@malaheim.com?subject=Pass%20Pro%20entreprise',
   hourlyNum: 95,
 };
 

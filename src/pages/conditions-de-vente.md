@@ -29,7 +29,7 @@ L'accès complet aux simulateurs suppose la création d'un compte client gratuit
 
 Chaque simulation suivante utilise un crédit. Un crédit ouvre une simulation complète d'une famille de logiciels, réglable pendant 7 jours, accompagnée de son dossier de décision. Le crédit peut aussi servir à obtenir le dossier de décision de la simulation offerte. Les crédits sont achetés à l'unité ou par pack de cinq ; ils sont valables 12 mois à compter de l'achat, non remboursables sauf dans les cas prévus à l'article 6 bis, et ne sont ni cessibles ni convertibles en argent.
 
-Le Pass Pro donne accès, pendant 12 mois à compter de l'achat, à des simulations et dossiers de décision en nombre illimité, et permet de faire figurer le nom et le logo du titulaire sur les dossiers. Il n'est pas reconduit automatiquement.
+Le Pass Pro donne accès, pendant 12 mois à compter de l'achat, à des simulations et dossiers de décision en nombre illimité, et permet de faire figurer le nom et le logo du titulaire sur les dossiers. Il n'est pas reconduit automatiquement. C'est un tarif individuel : le Pass Pro est attaché à un compte et réservé à un seul utilisateur, qui ne partage pas ses accès. Pour plusieurs utilisateurs d'une même entreprise, une offre sur devis est proposée sur demande à contact@malaheim.com.
 
 Un compte est personnel. MALAHEIM Consulting peut suspendre un compte en cas d'usage manifestement abusif, notamment la création de comptes multiples pour obtenir plusieurs simulations offertes ou l'extraction automatisée des résultats.
 
