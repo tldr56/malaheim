@@ -61,24 +61,35 @@ export function rdefaults() {
 }
 export const presetOf = (id) => { const sc = SCEN.find((s) => s.id === id) || SCEN[0]; return Object.fromEntries(RPARAMS.map((x) => [x.id, sc.p[x.id][1]])); };
 
-// Une simulation : stock des articles exposés, semaine par semaine
-// D : besoin hebdomadaire exposé, au coût d'achat (k€) ; S0 : stock disponible au départ.
-export function simulate(D, S0, p) {
-  const H = Math.ceil(p.delay + p.dur) + 6;
-  const series = [S0]; const short = []; let S = S0; let first = -1; let shortage = 0;
-  for (let t = 0; t < H; t++) {
+// Une simulation : stock des articles exposés, semaine par semaine.
+// D : besoin hebdomadaire exposé, au coût d'achat (k€) ; S0 : stock disponible au départ ; wait : part des clients qui attendent.
+// Après l'événement, les fournisseurs livrent au-delà du besoin (capacité de rattrapage) : on sert d'abord les commandes
+// en attente, puis on reconstitue le stock jusqu'à son niveau de départ.
+export const CATCHUP = 0.3; // livraisons possibles au-delà du besoin, après l'événement : 30 % (hypothèse du cabinet)
+export function simulate(D, S0, p, wait = 0.5) {
+  const end = Math.max(p.dur, p.delay);
+  const series = [S0]; const short = []; const back = [0];
+  let S = S0; let B = 0; let first = -1; let shortage = 0; let served = 0; let back2normal = -1;
+  const Hmax = Math.ceil(end) + 104;
+  let t = 0;
+  for (; t < Hmax; t++) {
     let a;
     if (t < Math.floor(p.delay)) a = 0;
     else if (t < p.delay) a = D * (1 - (p.delay - t)); // fraction de semaine
     else if (t < p.dur) a = D * (1 - p.cut / 100);
-    else a = D;
-    const avail = S + a;
+    else a = D * (1 + CATCHUP);
+    let avail = S + a;
     const miss = Math.max(0, D - avail);
     if (miss > 1e-9 && first < 0) first = t;
     shortage += miss; short.push(miss);
-    S = Math.max(0, avail - D); series.push(S);
+    avail = Math.max(0, avail - D);
+    B += miss * wait; // commandes de clients qui attendent
+    const sv = Math.min(B, t >= end ? avail : 0); B -= sv; avail -= sv; served += sv;
+    S = avail; series.push(S); back.push(B);
+    if (t >= end && back2normal < 0 && B < 1e-6 && S >= S0 - 1e-6) back2normal = t + 1;
+    if (t >= end + 2 && back2normal >= 0 && t >= back2normal + 2) { t++; break; }
   }
-  return { series, short, first, shortage, H };
+  return { series, short, back, first, shortage, served, back2normal, H: t };
 }
 
 // P : profil de l'entreprise (CA en M€, montants en k€) ; R : réglages du test ; h : hypothèses (fractions)
@@ -91,7 +102,7 @@ export function stress(P, R, h, p = R.p) {
   const B = R.buffer * D;
   const cover = D > 0 ? S0 / D : 0;
   const run = (S) => {
-    const s = simulate(D, S, p);
+    const s = simulate(D, S, p, 1 - h.lost);
     const lostSales = s.shortage / (1 - P.marge / 100) * h.lost; // au prix de vente
     const lostMargin = lostSales * (P.marge / 100);
     const delayed = s.shortage / (1 - P.marge / 100) * (1 - h.lost);
@@ -108,6 +119,36 @@ export function stress(P, R, h, p = R.p) {
   const breakEven = avoided > 0 ? bufHold / avoided : Infinity;
   const needWeeks = D > 0 ? a.shortage / D : 0; // stock stratégique qui évite toute rupture
   return { needWeeks, D, S0, B, cover, a, b, freight, transitCash, transitCost, costA, costB, bufHold, avoided, breakEven, cogs };
+}
+
+// Courbe de protection : coût de l'événement et coût annuel du stock stratégique, de 0 à 26 semaines
+export function protection(P, R, h, max = 26) {
+  const out = [];
+  for (let w = 0; w <= max; w++) {
+    const s = stress(P, { ...R, buffer: w }, h);
+    out.push({ w, cost: s.costB, hold: s.bufHold, avoided: s.avoided, be: s.breakEven });
+  }
+  return out;
+}
+
+// Sensibilité : coût de l'événement quand un seul paramètre passe au bas puis au haut de sa fourchette
+export function rtornado(P, R, h, lostRange) {
+  const sc = SCEN.find((x) => x.id === R.scen);
+  const base = stress(P, R, h).costA;
+  const rows = RPARAMS.map((x) => {
+    const c = R.p[x.id]; const ref = sc ? sc.p[x.id] : null;
+    const lo = ref && ref[1] > 0 ? c * ref[0] / ref[1] : c * 0.6;
+    const hi = ref && ref[1] > 0 ? c * ref[2] / ref[1] : c * 1.4;
+    const clamp = (v) => Math.min(x.max, Math.max(x.min, v));
+    const a = stress(P, { ...R, p: { ...R.p, [x.id]: clamp(lo) } }, h).costA;
+    const b = stress(P, { ...R, p: { ...R.p, [x.id]: clamp(hi) } }, h).costA;
+    return { id: x.id, t: x.t, lo: Math.min(a, b), hi: Math.max(a, b), mid: base };
+  });
+  const u = [Math.max(10, R.usable * 0.7), Math.min(100, R.usable * 1.3)].map((v) => stress(P, { ...R, usable: v }, h).costA);
+  rows.push({ id: 'usable', t: 'Part du stock réellement utilisable', lo: Math.min(...u), hi: Math.max(...u), mid: base });
+  const l = lostRange.map((v) => stress(P, R, { ...h, lost: v }).costA);
+  rows.push({ id: 'lostR', t: 'Clients perdus pendant une rupture longue', lo: Math.min(...l), hi: Math.max(...l), mid: base });
+  return rows.map((x) => ({ ...x, spread: x.hi - x.lo })).filter((x) => x.spread > 0.5).sort((a, b) => b.spread - a.spread);
 }
 
 // 1 000 scénarios : paramètres de l'événement tirés autour des valeurs choisies, ruptures perdues tirées dans leur fourchette

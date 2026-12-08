@@ -79,7 +79,7 @@ export const HYP = [
 ];
 
 export const SOURCES = {
-  silver: { t: 'Silver, Pyke et Thomas, Inventory and Production Management in Supply Chains, 4e éd., CRC Press, 2017', d: 'Stock de sécurité = z × σ × √(délai + période) ; σ ≈ 1,25 × écart absolu moyen pour une loi normale.' },
+  silver: { t: 'Silver, Pyke et Thomas, Inventory and Production Management in Supply Chains, 4e éd., CRC Press, 2017', d: 'Stock de sécurité = z × σ ; taux de service en quantité : 1 − σ ÷ Q × G(z), avec la fonction de perte normale G ; σ ≈ 1,25 × écart absolu moyen.' },
   bain: { t: 'Bain & Company, Good Sales and Operations Planning Is No Longer Good Enough', u: 'https://www.bain.com/insights/good-sales-and-operations-planning-is-no-longer-good-enough/', d: 'Prévisions 20 à 50 % plus justes et stocks réduits de 10 à 30 % chez les entreprises observées.' },
   lalonde: { t: 'La Londe et Lambert, Inventory Carrying Costs, International Journal of Physical Distribution, 1975', u: 'https://doi.org/10.1108/eb014361', d: 'Coût de possession estimé entre 12 et 35 % de la valeur du stock selon les auteurs recensés.' },
   gruen: { t: 'Gruen, Corsten et Bharadwaj, Retail Out-of-Stocks: A Worldwide Examination, Grocery Manufacturers of America, 2002', d: 'Face à une rupture, environ 31 % des clients achètent l’article dans une autre enseigne.' },
@@ -131,6 +131,17 @@ export function phiInv(p) {
   return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
 }
 
+// Densité normale et fonction de perte G(z) = φ(z) − z (1 − Φ(z)) : rupture attendue par cycle, en écarts-types
+export const pdf = (x) => 0.3989422804014327 * Math.exp(-x * x / 2);
+export const lossG = (z) => pdf(z) - z * (1 - phi(z));
+// Réciproque de G par dichotomie (G est décroissante) ; z borné entre 0 (aucun stock de sécurité) et 4
+export function lossInv(g) {
+  if (g >= lossG(0)) return 0;
+  let lo = 0, hi = 4;
+  for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (lossG(m) > g) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
 // Générateur reproductible (mêmes réponses, mêmes 1 000 scénarios) et loi triangulaire
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function tri(r, lo, c, hi) { if (hi <= lo) return c; const u = r(); const f = (c - lo) / (hi - lo); return u < f ? lo + Math.sqrt(u * (hi - lo) * (c - lo)) : hi - Math.sqrt((1 - u) * (hi - lo) * (hi - c)); }
@@ -140,12 +151,18 @@ const quant = (arr, p) => { const s = [...arr].sort((x, y) => x - y); const i = 
 function pass(I, G, h, noProd, use) {
   const o = {};
   // Stocks : besoin théorique (Silver, Pyke et Thomas), en mois de coût des ventes.
+  // Le taux de service est lu comme un taux de service en quantité (commandes servies complètes) :
+  // 1 − taux = σ ÷ Q × G(z), où σ est l'incertitude sur le délai et Q le lot moyen (fonction de perte normale).
   // Le stock de sécurité retenu est le besoin théorique, pas votre stock réel : le calcul reste prudent.
   o.sl = Math.min(0.995, Math.max(0.5, I.service / 100));
-  o.z = phiInv(o.sl);
   o.e = I.err / 100;
   o.horizon = (I.lead + I.cycle) / K.weeksPerMonth; // en mois
-  o.ssUnit = o.z * K.madToSigma * o.e * Math.sqrt(o.horizon); // stock de sécurité, en mois de ventes
+  o.sigma = K.madToSigma * o.e * Math.sqrt(o.horizon); // incertitude sur le délai, en mois de ventes
+  o.lot = I.cycle / K.weeksPerMonth; // lot moyen, en mois de ventes
+  o.sq = o.sigma / o.lot;
+  o.g = (1 - o.sl) / o.sq;
+  o.z = lossInv(o.g);
+  o.ssUnit = o.z * o.sigma; // stock de sécurité, en mois de ventes
   o.cyUnit = I.cycle / (2 * K.weeksPerMonth); // stock de cycle, en mois de ventes
   o.cogsM = I.ca * 1000 * (1 - I.marge / 100) / 12; // coût des ventes mensuel, en k€
   o.dorm = I.stock * I.dorm / 100;
@@ -160,16 +177,20 @@ function pass(I, G, h, noProd, use) {
   o.errCut = h.errRed * o.gSop;
   o.eNew = o.e * (1 - o.errCut);
   o.slNew = o.sl; o.rupCut = 0; o.lostSales = 0; o.marginGain = 0; o.ssFc = 0;
+  o.ratio = 1 - o.errCut; // nouvelle incertitude ÷ ancienne
   if (use === 'service') {
-    // Même stock de sécurité, erreur plus faible : z monte dans le rapport des erreurs, les ruptures baissent
-    o.zNew = o.z * o.e / o.eNew;
-    o.slNew = phi(o.zNew);
-    o.rupCut = 1 - (1 - o.slNew) / (1 - o.sl);
+    // Même stock de sécurité (z × σ constant), incertitude plus faible : les quantités manquantes baissent
+    o.zNew = o.ratio > 0 ? o.z / o.ratio : o.z;
+    o.slNew = 1 - o.sq * o.ratio * lossG(o.zNew);
+    o.rupCut = Math.max(0, 1 - (1 - o.slNew) / (1 - o.sl));
     o.lostSales = I.ca * 1000 * (1 - o.sl) * h.lost;
     o.marginGain = o.lostSales * o.rupCut * (I.marge / 100);
   } else {
-    // Même service, erreur plus faible : le stock de sécurité baisse dans la même proportion
-    o.ssFc = o.ss * o.errCut;
+    // Même taux de service, incertitude plus faible : on recalcule z, puis le nouveau stock de sécurité
+    o.gNew = o.ratio > 0 ? o.g / o.ratio : o.g;
+    o.zNew = lossInv(o.gNew);
+    o.ssUnitNew = o.zNew * o.sigma * o.ratio;
+    o.ssFc = o.ssUnit > 0 ? Math.max(0, o.ss * (1 - o.ssUnitNew / o.ssUnit)) : 0;
   }
   // Stocks : stock de sécurité recalculé article par article (question 1 du levier Stocks), sur ce qui reste
   o.ssPolCut = h.ssPol * G.stock[0];
@@ -234,6 +255,32 @@ export function analyse(state, n = 1000) {
   return { m, G, c, mc, by, hc, use, answered, total, pctCA: c.annual / (I.ca * 1000) };
 }
 
+// Sensibilité : gain annuel quand une seule hypothèse passe au bas puis au haut de sa fourchette
+export function tornado(state) {
+  const I = state.inputs; const noProd = !!state.noProd; const use = state.use === 'service' ? 'service' : 'stock';
+  const G = Object.fromEntries(AXES.map((a) => [a.id, state.answers[a.id].map(gapOf)]));
+  const base = Object.fromEntries(HYP.map((h) => [h.id, (state.hyp[h.id] ?? h.c) / div(h.id)]));
+  const mid = pass(I, G, base, noProd, use).annual;
+  return HYP.map((x) => {
+    const c = state.hyp[x.id] ?? x.c;
+    const lo = pass(I, G, { ...base, [x.id]: c * (x.lo / x.c) / div(x.id) }, noProd, use).annual;
+    const hi = pass(I, G, { ...base, [x.id]: c * (x.hi / x.c) / div(x.id) }, noProd, use).annual;
+    return { id: x.id, t: x.t, lo: Math.min(lo, hi), hi: Math.max(lo, hi), mid, spread: Math.abs(hi - lo) };
+  }).filter((x) => x.spread > 0.5).sort((a, b) => b.spread - a.spread);
+}
+
+// Décomposition du gain annuel central, pour le graphique en cascade
+export function bridge(c) {
+  return [
+    { k: 'Stock libéré par la prévision', v: c.holdSop, ax: 'sop' },
+    { k: 'Marge regagnée sur les ruptures', v: c.marginGain, ax: 'sop' },
+    { k: 'Sécurité mieux répartie et dormant', v: c.holdStock, ax: 'stock' },
+    { k: 'Production', v: c.prodGain, ax: 'prod' },
+    { k: 'Entrepôt', v: c.whGain, ax: 'log' },
+    { k: 'Transport', v: c.trGain, ax: 'log' },
+  ].filter((x) => x.v > 0.05);
+}
+
 export function histogram(values, bins = 26) {
   const lo = Math.min(...values), hi = Math.max(...values); const w = (hi - lo) / bins || 1;
   const h = Array(bins).fill(0); values.forEach((v) => { h[Math.min(bins - 1, Math.floor((v - lo) / w))]++; });
@@ -256,8 +303,10 @@ export function steps(R, I, noProd) {
   return [
     { id: 'base', t: 'Votre stock, décomposé', rows: [
       { k: 'Stock dormant', f: 'Stock × part sans mouvement', n: `${money(I.stock)} × ${pct(I.dorm / 100)}`, v: money(c.dorm), src: 'phocas' },
-      { k: 'Coefficient de service z', f: 'Loi normale inverse du taux de service', n: `Φ⁻¹(${pct(c.sl)})`, v: num(c.z), src: 'silver' },
-      { k: 'Stock de sécurité, en mois de ventes', f: 'z × 1,25 × erreur × √(délai + période, en mois)', n: `${num(c.z)} × 1,25 × ${pct(c.e)} × √${num(c.horizon)}`, v: num(c.ssUnit), src: 'silver' },
+      { k: 'Incertitude sur le délai, en mois de ventes', f: 'σ = 1,25 × erreur × √(délai + période, en mois)', n: `1,25 × ${pct(c.e)} × √${num(c.horizon)}`, v: num(c.sigma), src: 'silver' },
+      { k: 'Lot moyen, en mois de ventes', f: 'Q = période entre deux commandes', n: `${I.cycle} sem. ÷ 4,33`, v: num(c.lot), src: 'silver' },
+      { k: 'Coefficient de sécurité z', f: 'z tel que G(z) = (1 − taux de service) × Q ÷ σ', n: `G(z) = ${pct(1 - c.sl)} ÷ ${num(c.sq)}`, v: num(c.z), src: 'silver' },
+      { k: 'Stock de sécurité, en mois de ventes', f: 'z × σ', n: `${num(c.z)} × ${num(c.sigma)}`, v: num(c.ssUnit), src: 'silver' },
       { k: 'Stock de cycle, en mois de ventes', f: 'Période entre deux commandes ÷ 2', n: `${I.cycle} sem. ÷ 2`, v: num(c.cyUnit), src: 'silver' },
       { k: 'Coût des ventes mensuel', f: 'CA × (1 − marge brute) ÷ 12', n: `${money(I.ca * 1000)} × ${pct(1 - I.marge / 100)} ÷ 12`, v: money(c.cogsM), src: '' },
       { k: 'Stock de sécurité théorique', f: 'Mois de ventes × coût des ventes mensuel', n: `${num(c.ssUnit)} × ${money(c.cogsM)}`, v: money(c.ss), src: 'silver' },
@@ -266,11 +315,12 @@ export function steps(R, I, noProd) {
     { id: 'sop', t: 'Planification et S&OP', rows: [
       { k: 'Baisse de l’erreur de prévision', f: 'Baisse atteignable × écart S&OP', n: `${pct(hc.errRed)} × ${num(c.gSop)}`, v: pct(c.errCut, 1), src: 'bain' },
       ...(svc ? [
-        { k: 'Taux de service à stock égal', f: 'Φ(z × erreur actuelle ÷ nouvelle erreur)', n: `Φ(${num(c.z)} × ${pct(c.e)} ÷ ${pct(c.eNew, 1)})`, v: pct(c.slNew, 1), src: 'silver' },
+        { k: 'Taux de service à stock égal', f: '1 − σ ÷ Q × r × G(z ÷ r), r = nouvelle erreur ÷ ancienne', n: `r = ${num(c.ratio, 3)}, z ÷ r = ${num(c.zNew)}`, v: pct(c.slNew, 1), src: 'silver' },
         { k: 'Ruptures évitées', f: '1 − ruptures après ÷ ruptures avant', n: `1 − ${pct(1 - c.slNew, 1)} ÷ ${pct(1 - c.sl, 1)}`, v: pct(c.rupCut), src: 'silver' },
         { k: 'Marge regagnée', f: 'CA × ruptures × part perdue × ruptures évitées × marge', n: `${money(I.ca * 1000)} × ${pct(1 - c.sl)} × ${pct(hc.lost)} × ${pct(c.rupCut)} × ${pct(I.marge / 100)}`, v: `${money(c.marginGain)} / an`, src: 'gruen' },
       ] : [
-        { k: 'Stock de sécurité libéré, à service égal', f: 'Stock de sécurité × baisse de l’erreur', n: `${money(c.ss)} × ${pct(c.errCut, 1)}`, v: money(c.ssFc), once: true, src: 'silver' },
+        { k: 'Nouveau coefficient z, même service', f: 'z tel que G(z) = G(z actuel) ÷ r, r = nouvelle erreur ÷ ancienne', n: `G(z) = ${num(c.g, 3)} ÷ ${num(c.ratio, 3)}`, v: num(c.zNew), src: 'silver' },
+        { k: 'Stock de sécurité libéré, à service égal', f: 'Stock de sécurité × (1 − nouveau z × r ÷ z actuel)', n: `${money(c.ss)} × (1 − ${num(c.zNew)} × ${num(c.ratio, 3)} ÷ ${num(c.z)})`, v: money(c.ssFc), once: true, src: 'silver' },
         { k: 'Coût de possession évité', f: 'Stock libéré × coût de possession', n: `${money(c.ssFc)} × ${pct(hc.hold)}`, v: `${money(c.holdSop)} / an`, src: 'lalonde' },
       ]),
     ] },
