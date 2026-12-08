@@ -2,6 +2,7 @@
 //
 // Routes :
 //   /api/lead                  suivi d'utilisation vers la Google Sheet
+//   /api/demande               demande de relecture d'un diagnostic par un expert (D1 + Google Sheet)
 //   /api/auth/start, /verify   connexion par code à 6 chiffres envoyé par e-mail ; /logout
 //   /api/me                    compte, crédits, formule et simulations
 //   /api/sim/open, /save, /dossier   droits d'accès : simulation offerte, crédits, Pass Pro
@@ -61,6 +62,7 @@ async function db(env) {
       env.DB.prepare('CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, email TEXT, expires INTEGER)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS sims (id TEXT PRIMARY KEY, email TEXT, sim TEXT, q TEXT, kind TEXT, dossier INTEGER DEFAULT 0, created INTEGER, until INTEGER, updated INTEGER)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS sims_email ON sims(email, created)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS demandes (id TEXT PRIMARY KEY, created INTEGER, email TEXT, phone TEXT, company TEXT, topic TEXT, message TEXT, summary TEXT, link TEXT, ip TEXT)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS purchases (session TEXT PRIMARY KEY, email TEXT, product TEXT, amount INTEGER, created INTEGER, sim TEXT)'),
     ]);
     ready = true;
@@ -100,11 +102,41 @@ async function lead(req, env) {
   if (req.method !== 'POST' || !sameOrigin(req)) return json({ ok: false }, 405);
   let d; try { d = await body(req); } catch { return json({ ok: false }, 400); }
   const a = await account(req, env).catch(() => null);
+  // Diagnostic Performance : compté même sans compte, de façon anonyme
+  if (!a && clean(d.event, 30) === 'performance') {
+    await google(env, { type: 'usage', email: 'anonyme', name: '', company: '', event: 'performance', sim: 'perf', code: 'PERF', verdict: clean(d.verdict, 120), budget: clean(d.budget, 60), tier: clean(d.tier, 120), link: '' });
+    return json({ ok: true, stored: true });
+  }
   if (!a) return json({ ok: true, stored: false });
   await google(env, {
     type: 'usage', email: a.email, name: a.name, company: a.company, event: clean(d.event, 30), sim: clean(d.sim, 30), code: clean(d.code, 20),
     verdict: clean(d.verdict, 120), budget: clean(d.budget, 60), tier: clean(d.tier, 120), link: clean(d.link, 2000),
   });
+  return json({ ok: true });
+}
+
+// ---------------------------------------------------------------- Demande de relecture par un expert
+// Enregistrée d'abord dans D1 (rien ne se perd si Google ne répond pas), puis envoyée à la Google Sheet,
+// qui prévient contact@malaheim.com. Aucun e-mail automatique au visiteur : la réponse est faite à la main.
+async function demande(req, env, ctx) {
+  if (req.method !== 'POST' || !sameOrigin(req)) return json({ ok: false }, 405);
+  let d; try { d = await body(req); } catch { return json({ ok: false, error: 'Requête illisible.' }, 400); }
+  if (clean(d.website, 200)) return json({ ok: true });
+  const email = clean(d.email, 120).toLowerCase();
+  if (!isEmail(email)) return json({ ok: false, error: 'Saisissez une adresse e-mail valide.' }, 400);
+  const D = await db(env); const now = Date.now();
+  const ip = (await sha(`${req.headers.get('cf-connecting-ip') || ''}|malaheim`)).slice(0, 16);
+  const recent = await D.prepare('SELECT COUNT(*) AS n FROM demandes WHERE ip = ? AND created > ?').bind(ip, now - 3600e3).first();
+  if (recent && recent.n >= 5) return json({ ok: false, error: 'Trop de demandes envoyées. Écrivez-nous à contact@malaheim.com.' }, 429);
+  const row = {
+    id: rand(12), email, phone: clean(d.phone, 30), company: clean(d.company, 80), topic: clean(d.topic, 60) || 'Diagnostic Performance',
+    message: cleanText(d.message, 1200), summary: cleanText(d.summary, 1500), link: clean(d.link, 4000),
+  };
+  if (row.link && !row.link.startsWith(new URL(req.url).origin + '/')) row.link = '';
+  await D.prepare('INSERT INTO demandes (id, created, email, phone, company, topic, message, summary, link, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(row.id, now, row.email, row.phone, row.company, row.topic, row.message, row.summary, row.link, ip).run();
+  const send = google(env, { type: 'demande', ...row });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send;
   return json({ ok: true });
 }
 
@@ -380,7 +412,7 @@ async function brand(req, env) {
 
 // ---------------------------------------------------------------- Routage
 const ROUTES = {
-  '/api/lead': lead, '/api/auth/start': authStart, '/api/auth/verify': authVerify, '/api/auth/logout': logout, '/api/me': me,
+  '/api/lead': lead, '/api/demande': demande, '/api/auth/start': authStart, '/api/auth/verify': authVerify, '/api/auth/logout': logout, '/api/me': me,
   '/api/sim/open': simOpen, '/api/sim/save': simSave, '/api/sim/dossier': simDossier,
   '/api/checkout': checkout, '/api/checkout/confirm': confirm, '/api/stripe/webhook': webhook,
   '/api/dossier': dossier, '/api/account/brand': brand, '/api/account/profile': profile,

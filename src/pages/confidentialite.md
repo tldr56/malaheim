@@ -21,6 +21,7 @@ Robin Thomas-Le Déoré, entrepreneur individuel (EI) exerçant sous le nom comm
 | Nom et logo du cabinet (titulaires du Pass Pro) | Personnalisation des dossiers | Exécution du contrat | Durée du Pass Pro, puis 3 ans |
 | Code de connexion (sous forme chiffrée) et jeton de session | Sécuriser l'accès à votre compte | Exécution du contrat | 15 minutes pour le code, 180 jours pour la session |
 | Données de rendez-vous | Organisation de l'appel de découverte | Mesures précontractuelles | 3 ans après le dernier contact |
+| Adresse e-mail, téléphone (facultatif), question et résultats du diagnostic Performance, envoyés avec le formulaire « Faire relire mon diagnostic » | Répondre à votre demande et, si vous le souhaitez, vous proposer une mission | Mesures précontractuelles prises à votre demande | 3 ans après le dernier contact |
 | Statistiques de visite anonymes | Mesure d'audience, sans cookie | Intérêt légitime | 6 mois |
 
 Les calculs des simulateurs se font dans votre navigateur. Vos réponses sont enregistrées dans votre compte client pour que vous puissiez reprendre vos simulations et ouvrir vos dossiers, et nous sont transmises avec vos coordonnées lorsque vous créez votre compte puis lorsque vous utilisez un simulateur (simulation, dossier, lien partagé). Le pays de connexion est déduit de votre adresse IP, qui n'est pas conservée.

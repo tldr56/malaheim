@@ -19,6 +19,7 @@ const ENVOYER_RECAP = true; // envoie au visiteur le récapitulatif de sa simula
 const ONGLETS = {
   unlock: ['Contacts', ['Date', 'Nom', 'E-mail', 'Entreprise', 'Fonction', 'Téléphone', 'Nouveautés', 'Adresse gratuite', 'Simulateur', 'Solution', 'Budget', 'Verdict', 'Pays', 'Lien', 'Résumé']],
   usage: ['Utilisation', ['Date', 'E-mail', 'Nom', 'Entreprise', 'Simulateur', 'Événement', 'Solution', 'Budget', 'Verdict', 'Lien']],
+  demande: ['Demandes', ['Date', 'E-mail', 'Téléphone', 'Entreprise', 'Sujet', 'Message', 'Résumé du diagnostic', 'Lien du diagnostic']],
   achat: ['Ventes', ['Date', 'Référence', 'E-mail', 'Nom', 'Entreprise', 'Produit', 'Montant TTC', 'Espace client', 'Session Stripe']],
 };
 
@@ -62,6 +63,16 @@ function doPost(e) {
         to: d.email, replyTo: NOTIFIER, name: 'MALAHEIM Consulting',
         subject: `Merci pour votre achat : ${d.code}`,
         body: `Bonjour,\n\nMerci pour votre achat (${d.code}, référence ${d.ref}). Il est disponible dans votre espace client :\n${d.link}\n\nVous vous y connectez avec votre adresse e-mail et un code envoyé à chaque connexion. Vos simulations et vos dossiers de décision (PDF et modèle Excel) y restent accessibles.\n\nLe prix d’un dossier est déduit du kit de consultation de la même famille : indiquez sa référence lors de votre commande.\n\nComme vous l’avez demandé avant le paiement, l’accès au contenu numérique a été ouvert immédiatement ; vous avez ainsi renoncé à votre droit de rétractation (article L221-28, 13° du Code de la consommation). Si un fichier comporte une erreur ou un défaut, répondez à cet e-mail : nous le corrigeons ou le remboursons.\n\nPour toute question, répondez simplement à cet e-mail.\n\nMALAHEIM Consulting\nhttps://www.malaheim.com`,
+      });
+      return sortie({ ok: true });
+    }
+    if (d.type === 'demande') {
+      // Demande de relecture par un expert : une ligne et une alerte. Pas d'e-mail automatique au visiteur.
+      sh.appendRow([date, d.email, d.phone, d.company, d.topic, d.message, d.summary, d.link].map(texte));
+      MailApp.sendEmail({
+        to: NOTIFIER, replyTo: d.email,
+        subject: `Demande : ${d.topic}, ${d.company || String(d.email).split('@')[1]}`,
+        body: `${d.email}${d.phone ? `\nTéléphone : ${d.phone}` : ''}${d.company ? `\n${d.company}` : ''}\n\nQuestion : ${d.message || '(aucune)'}\n\n${d.summary}\n\nLe lien qui rouvre son diagnostic est dans la Google Sheet, onglet Demandes. Répondre sous 48 heures ouvrées : il suffit de répondre à cet e-mail.`,
       });
       return sortie({ ok: true });
     }

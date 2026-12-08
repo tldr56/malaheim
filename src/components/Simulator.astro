@@ -388,11 +388,12 @@ const H = model.horizon;
           <p>Votre cahier des charges annoté et une heure de visio avant l’envoi aux éditeurs.</p>
           <span class="sx-go">En savoir plus</span>
         </a>
-        <a class="sx-card sr-up lag2" href={bookHref}>
+        <a class="sx-card sr-up lag2" id="r-book" href={bookHref}>
           <span class="sx-ck">Gratuit</span>
           <h3>30 minutes avec un expert</h3>
-          <p>Pour challenger cette estimation sur vos chiffres réels et identifier le premier chantier.</p>
+          <p id="r-book-p">Pour challenger cette estimation sur vos chiffres réels et identifier le premier chantier.</p>
           <span class="sx-go">Réserver l’appel</span>
+          <span class="sx-sure">En visio, sans engagement</span>
         </a>
       </div>
     </div>
@@ -532,6 +533,9 @@ const H = model.horizon;
     $('r-tier').textContent = r.tier.name;
     $('r-tierdesc').textContent = r.tier.desc;
     tw('r-budget', `${money(r.low)} à ${money(r.high)}`);
+    { const bp = document.getElementById('r-book-p'); if (bp) bp.textContent = `Pour challenger ce budget de ${money(r.low)} à ${money(r.high)} sur vos chiffres réels, et savoir par où commencer.`;
+      const bk = document.getElementById('r-book') as HTMLAnchorElement | null; const base = bk?.dataset.base || bk?.getAttribute('href') || '';
+      if (bk) { bk.dataset.base = base; if (/cal\.com\//.test(base)) { const u = new URL(base); u.searchParams.set('notes', `Simulateur ${model.code} : budget ${money(r.low)} à ${money(r.high)}.`); bk.href = u.toString(); } } }
     $('r-central').textContent = V3 ? `8 chances sur 10 dans cette fourchette. Scénario central : ${money(r.initial)}` : `Scénario central : ${money(r.initial)}`;
     $('r-bar').innerHTML = r.parts.filter((p: any) => p[1] > 0).map((p: any, n: number) => `<span style="width:${((p[1] / r.initial) * 100).toFixed(2)}%;background:${COLORS[n % COLORS.length]}"></span>`).join('');
     $('r-legend').innerHTML = r.parts.filter((p: any) => p[1] > 0).map((p: any, n: number) => `<dt><i style="background:${COLORS[n % COLORS.length]}"></i>${p[0]}</dt><dd>${money(p[1])}</dd>`).join('');
@@ -1138,6 +1142,7 @@ const H = model.horizon;
   .sx-card p { margin: 0; color: var(--muted); font-size: 15px; }
   .sx-ck { font-size: 14px; font-weight: 600; color: var(--dim); }
   .sx-go { margin-top: auto; padding-top: 10px; color: var(--cobalt); font-weight: 500; }
+  .sx-sure { font-size: 13px; color: var(--muted); }
   .sx-card-dark { background: #000; color: #fff; }
   .sx-card-dark:hover { color: #fff; }
   .sx-card-dark h3 { color: #fff; }
