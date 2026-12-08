@@ -7,8 +7,8 @@ export const SITE = {
   url: 'https://www.malaheim.com',
   // Lien de paiement Lemon Squeezy du kit (vide tant que la SASU n'est pas immatriculée).
   kitCheckoutUrl: '',
-  // Lien de reservation Cal.com pour l'appel de 30 minutes.
-  bookingUrl: '',
+  // Lien de reservation Cal.com pour l'appel de 30 minutes (agenda Google Workspace de rtld@malaheim.com).
+  bookingUrl: 'https://cal.com/malaheim-consulting/appel-decouverte',
   // Adresse d'action du formulaire Brevo (copiee depuis le formulaire cree dans Brevo).
   brevoFormAction: '',
   // Adresse e-mail de contact affichee sur le site.
