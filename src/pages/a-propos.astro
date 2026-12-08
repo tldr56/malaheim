@@ -86,7 +86,7 @@ const done = [
       <h2 id="titre-contact" class="h2 sr-up">Nous contacter</h2>
       <p class="lead sr-up lag1" style="text-align: center">Une question sur un projet, un retour sur le simulateur, une proposition de partenariat : écrivez-nous à <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. Réponse sous 48 heures ouvrées.</p>
       <p class="sr-up lag1" style="text-align: center; margin: 0; color: var(--muted); font-size: 15px; max-width: 40em">Achats d’entreprise : nous acceptons les bons de commande et le paiement par virement sur facture pour les kits, le pack et le Pass Pro.</p>
-      <a class="btn btn-gold sr-up lag2" href="/accompagnement/#contact">Réserver un appel de 30 min</a>
+      <a class="btn btn-gold sr-up lag2" href={SITE.bookingUrl || '/accompagnement/#contact'}>Réserver un appel de 30 min</a>
     </div>
   </section>
 </Base>
