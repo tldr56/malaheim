@@ -6,7 +6,7 @@ import PerfLive from '../components/PerfLive.astro';
 import { SITE, SOFTWARE, GUIDES, KITS } from '../config';
 import { SIM_LIST, defaults as simDefaults } from '../lib/sims.js';
 import { labelData, histSvg, ringSvg } from '../lib/label.js';
-const est = Object.fromEntries(SIM_LIST.map((m) => { const d = simDefaults(m); return [m.sw, { slug: m.slug, code: m.code, ...labelData(m, d.i, d.a) }]; }));
+const est = Object.fromEntries(SIM_LIST.map((m) => { const d = simDefaults(m); const prof = m.fields.filter((f: any) => f.type === 'range').slice(0, 2).map((f: any) => `${Number(f.value).toLocaleString('fr-FR')} ${f.unit}`).join(', '); return [m.sw, { slug: m.slug, code: m.code, nset: m.fields.length + m.assumptions.length, prof, ...labelData(m, d.i, d.a) }]; }));
 const kitTotal = KITS.reduce((n, k) => n + k.reqs, 0);
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="5 12.5 10 17 19 7.5"></polyline></svg>';
 const bookHref = SITE.bookingUrl || '/accompagnement/#contact';
@@ -193,7 +193,8 @@ const jsonLd = {
                     <div><dt>Point mort médian<small>après le lancement</small></dt><dd data-k="be" data-roll>{e.be}</dd></div>
                     <div class="af-wait"><dt>Chaque mois d’attente<small>gains nets perdus</small></dt><dd data-k="wait" data-roll>{e.wait}</dd></div>
                   </dl>
-                  <p class="lbl-time"><i aria-hidden="true"></i><span data-k="time">Calcul complet, profil type.</span> <a href="#simus">Ajuster à vos volumes</a></p>
+                  <p class="lbl-time"><i aria-hidden="true"></i><span data-k="time" data-prof={e.prof}>Calcul complet, profil type : {e.prof}.</span></p>
+                  <a class="lbl-conf" href={`/simulateurs/${e.slug}/`}><span>Pas votre cas ?</span><b>Configurer les {e.nset} réglages</b></a>
                   <a class="btn btn-gold ans-cta" data-k="book" href={bookHref} target="_blank" rel="noopener">Valider ce chiffrage en 30 min</a>
                   <p class="ans-more">Gratuit, en visio, sans engagement. {PERF.has(s.slug)
                     ? <a href="/performance/#diagnostic">Ou le diagnostic de performance gratuit</a>
@@ -223,7 +224,7 @@ const jsonLd = {
     <div class="wrap">
       <div class="sec-head">
         <h2 id="titre-simus" class="h2 sr-up">Sept simulateurs. Votre budget en deux minutes.</h2>
-        <p class="lead sr-up lag1" id="simus-lead">Budget poste par poste, délai et point mort, calculés sur des sources publiées. Essayez ici, affinez ensuite.</p>
+        <p class="lead sr-up lag1" id="simus-lead">Rien n’est tiré au hasard : chaque simulateur se configure sur votre projet, vos volumes, votre existant, vos contraintes, et chaque hypothèse de calcul se modifie, source à l’appui. Essayez trois réglages ici.</p>
       </div>
       <div class="ms-pills sr-up" role="tablist" aria-label="Choisir un simulateur">
         {SIM_LIST.map((m, n) => <button type="button" role="tab" class={`ms-pill ${n === 0 ? 'is-on' : ''}`} data-sim={m.slug} aria-selected={n === 0 ? 'true' : 'false'}>{m.code}</button>)}
@@ -232,6 +233,11 @@ const jsonLd = {
         <div class="ms-in">
           <p class="ms-name" id="ms-name"></p>
           <div id="ms-fields" class="ms-fields"></div>
+          <div class="ms-conf">
+            <p class="ms-ck"><b id="ms-cn"></b><span id="ms-cs"></span></p>
+            <ul class="ms-chips" id="ms-chips" aria-label="Réglages du simulateur complet"></ul>
+            <a class="ms-cl" id="ms-cl" href="/simulateurs/wms/">Configurer mon projet en détail</a>
+          </div>
           <div class="ms-parts">
             <p class="ms-pk"><span>Poste par poste, scénario central</span><b id="ms-ptot"></b></p>
             <div class="ms-bar" id="ms-bar" aria-hidden="true"></div>
@@ -263,7 +269,7 @@ const jsonLd = {
           <p class="ms-time"><i aria-hidden="true"></i><span id="ms-time">Calcul complet en direct</span></p>
           <div class="ms-ctas">
             <a class="btn ms-cta" id="ms-book" href={bookHref} target="_blank" rel="noopener">Faire relire ce budget, 30 min offertes</a>
-            <a class="ms-more" id="ms-cta" href="/simulateurs/wms/">Affiner dans le simulateur complet</a>
+            <a class="ms-more" id="ms-cta" href="/simulateurs/wms/">Configurer tous les réglages</a>
           </div>
         </div>
       </div>
@@ -468,7 +474,7 @@ const jsonLd = {
     setRing(k('ring'), L.pn, animate);
     const bk = box.querySelector<HTMLAnchorElement>('[data-k="book"]'); if (bk) bk.href = bookLink(`${m.code} : budget ${L.budget}, point mort médian ${L.be}`);
     const hw = k('hist'); hw.classList.toggle('still', !animate); hw.innerHTML = histSvg(L);
-    const who = vals && Object.keys(vals).length ? 'selon vos volumes' : 'profil type';
+    const who = vals && Object.keys(vals).length ? 'selon vos réglages' : `profil type : ${k('time').dataset.prof || ''}`;
     const msT = ms < 1 ? 'moins de 1' : String(Math.round(ms));
     k('time').textContent = `${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms, ${who}.`;
     const lg = document.getElementById('fl-legend'); if (lg && !box.hidden) lg.textContent = `${m.code} : ${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms`;
@@ -527,6 +533,8 @@ const jsonLd = {
       fillLabel(m.sw, saved[cur] ? { ...vals } : null, false);
       const q = new URLSearchParams(); Object.entries(vals).forEach(([k, v]) => q.set(k, String(v)));
       (document.getElementById('ms-cta') as HTMLAnchorElement).href = `/simulateurs/${m.slug}/?${q.toString()}`;
+      (document.getElementById('ms-cl') as HTMLAnchorElement).href = `/simulateurs/${m.slug}/?${q.toString()}`;
+      $i('ms-cta').textContent = `Configurer les ${m.fields.length + m.assumptions.length} réglages`;
     };
     new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { seen = true; o.disconnect(); draw('rain'); } }, { threshold: 0.35 }).observe(cv);
     window.addEventListener('resize', () => { clearTimeout(pend); pend = window.setTimeout(() => { rainV.resize(); if (seen) draw('snap'); }, 150); });
@@ -534,9 +542,25 @@ const jsonLd = {
       const m = SIMS[cur]; vals = { ...(saved[cur] || {}) };
       document.getElementById('ms-name')!.textContent = m.title;
       const fs = m.fields.filter((f: any) => f.type === 'range').slice(0, 2);
-      msFields.innerHTML = fs.map((f: any) => `<div class="ms-f"><div class="ms-fh"><label for="ms-${f.id}">${f.label}</label><output id="mo-${f.id}"></output></div><input type="range" id="ms-${f.id}" data-id="${f.id}" min="${f.log ? 0 : f.min}" max="${f.log ? 1000 : f.max}" step="${f.log ? 1 : f.step}" value="${toPos(f, vals[f.id] ?? f.value)}"></div>`).join('');
-      const upd = () => { fs.forEach((f: any) => { const v = fromPos(f, Number((document.getElementById(`ms-${f.id}`) as HTMLInputElement).value)); vals[f.id] = v; document.getElementById(`mo-${f.id}`)!.textContent = `${nf.format(v)} ${f.unit}`; }); if (!rq) rq = requestAnimationFrame(() => { rq = 0; draw(); }); };
+      const sg = m.fields.find((f: any) => f.type === 'seg' && f.options && f.options.length <= 4);
+      const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      msFields.innerHTML = fs.map((f: any) => `<div class="ms-f"><div class="ms-fh"><label for="ms-${f.id}">${esc(f.label)}</label><output id="mo-${f.id}"></output></div><input type="range" id="ms-${f.id}" data-id="${f.id}" min="${f.log ? 0 : f.min}" max="${f.log ? 1000 : f.max}" step="${f.log ? 1 : f.step}" value="${toPos(f, vals[f.id] ?? f.value)}"></div>`).join('')
+        + (sg ? `<div class="ms-f ms-sgf" role="radiogroup" aria-label="${esc(sg.label)}"><span class="ms-sgl">${esc(sg.label)}</span><div class="ms-sg">${sg.options.map((o: string, k: number) => `<button type="button" role="radio" data-v="${k}" aria-checked="${(vals[sg.id] ?? sg.value) === k}" class="${(vals[sg.id] ?? sg.value) === k ? 'is-on' : ''}">${esc(o)}</button>`).join('')}</div></div>` : '');
+      // Ce que le simulateur complet permet de régler en plus
+      const shown = new Set([...fs.map((f: any) => f.id), sg?.id]);
+      const rest = m.fields.filter((f: any) => !shown.has(f.id)); const hyp = m.assumptions;
+      const total = m.fields.length + hyp.length;
+      $i('ms-cn').textContent = `${total} réglages`;
+      $i('ms-cs').textContent = ` dans le simulateur complet : ${m.fields.length} caractéristiques de votre projet et ${hyp.length} hypothèses de calcul, toutes modifiables, chacune avec sa source.`;
+      $i('ms-chips').innerHTML = rest.slice(0, 7).map((f: any) => `<li>${esc(f.label)}</li>`).join('')
+        + hyp.slice(0, 2).map((h: any) => `<li class="hy"><em>hypothèse</em>${esc(h.label)}</li>`).join('')
+        + `<li class="more"><span class="dk">et ${Math.max(0, rest.length - 7) + Math.max(0, hyp.length - 2)} autres</span><span class="mb">et ${rest.length + hyp.length - Math.min(4, rest.length)} autres</span></li>`;
+      const upd = () => { fs.forEach((f: any) => { const v = fromPos(f, Number((document.getElementById(`ms-${f.id}`) as HTMLInputElement).value)); vals[f.id] = v; document.getElementById(`mo-${f.id}`)!.textContent = `${nf.format(v)} ${f.unit}`; }); if (sg && vals[sg.id] === undefined) vals[sg.id] = sg.value; if (!rq) rq = requestAnimationFrame(() => { rq = 0; draw(); }); };
       msFields.oninput = () => { saved[cur] = saved[cur] || {}; upd(); saved[cur] = { ...vals }; }; upd();
+      msFields.querySelectorAll<HTMLButtonElement>('.ms-sg button').forEach((b) => b.addEventListener('click', () => {
+        msFields.querySelectorAll<HTMLButtonElement>('.ms-sg button').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
+        saved[cur] = saved[cur] || {}; vals[sg!.id] = Number(b.dataset.v); upd(); saved[cur] = { ...vals };
+      }));
     };
     const select = (slug: string) => {
       if (!SIMS[slug]) return;
@@ -720,7 +744,8 @@ const jsonLd = {
   .tile-btn.is-on .tb-code { background: var(--cobalt) !important; }
   .tb-t { font-weight: 500; font-size: 16px; line-height: 1.3; letter-spacing: -0.015em; }
 
-  .scene { position: relative; min-height: 680px; }
+  .scene { position: relative; min-height: 730px; }
+  @media (min-width: 701px) { .lbl-time { display: none !important; } }
   .flow { display: block; width: 100%; height: auto; max-height: 600px; }
   .fl-path { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 1.4; stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1.6s var(--ease) forwards; }
   .fl-dash { stroke-dasharray: 3 6; stroke-dashoffset: 0; opacity: 0; animation: fadein 1s 2s forwards; }
@@ -793,6 +818,9 @@ const jsonLd = {
   .lbl-time { margin: -2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; line-height: 1.35; color: var(--dim); }
   .lbl-time i { width: 6px; height: 6px; border-radius: 50%; background: #30d158; flex: none; }
   .lbl-time a { font-weight: 600; }
+  .lbl-conf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px; padding: 9px 12px; border-radius: 10px; background: var(--pearl); text-decoration: none !important; font-size: 12.5px; color: var(--muted) !important; transition: background-color .3s; }
+  .lbl-conf b { color: var(--cobalt); font-size: 13px; white-space: nowrap; }
+  .lbl-conf:hover { background: #e9edff; }
   .answer .ans-facts { display: block; margin: -2px 0 0; border-top: 1px solid var(--ink); }
   .answer .ans-facts div { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border-radius: 0; padding: 7px 0; border-bottom: 1px dotted #9a9aa2; }
   .answer .ans-facts dt { display: flex; flex-direction: column; font-size: 12.5px; font-weight: 600; color: var(--ink); line-height: 1.2; }
@@ -874,6 +902,21 @@ const jsonLd = {
   .ms-wait strong { color: #ff8a7a; }
   .ms-time { margin: 0; display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: rgba(255,255,255,.5); }
   .ms-time i { width: 7px; height: 7px; border-radius: 50%; background: #30d158; flex: none; transform: translateY(-1px); }
+  .ms-fields :global(.ms-sgl) { display: block; margin-bottom: 10px; font-weight: 600; font-size: 15px; color: var(--ink); }
+  .ms-fields :global(.ms-sg) { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: #f0f0f3; }
+  .ms-fields :global(.ms-sg button) { flex: 1 1 auto; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: 600 13.5px var(--body); cursor: pointer; transition: background-color .3s, color .3s, box-shadow .3s; }
+  .ms-fields :global(.ms-sg button.is-on) { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+  .ms-conf { padding: 18px 18px 16px; border-radius: 20px; background: linear-gradient(180deg, #f5f7ff, #fff); border: 1px solid #e3e8ff; }
+  .ms-ck { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .ms-ck b { color: var(--cobalt); font-size: 16px; }
+  .ms-chips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ms-chips :global(li) { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #fff; border: 1px solid #dfe3ee; font-size: 12.5px; color: var(--ink); }
+  .ms-chips :global(li.hy) { border-style: dashed; }
+  .ms-chips :global(li.hy em) { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--cobalt); text-transform: uppercase; letter-spacing: .04em; }
+  .ms-chips :global(.mb) { display: none; }
+  @media (max-width: 860px) { .ms-chips :global(li:nth-child(n+5):not(.more)) { display: none; } .ms-chips :global(.dk) { display: none; } .ms-chips :global(.mb) { display: inline; } }
+  .ms-chips :global(li.more) { background: transparent; border-color: transparent; color: var(--muted); }
+  .ms-cl { display: inline-block; margin-top: 12px; font-weight: 650; font-size: 14.5px; padding: 6px 0; }
   .ms-parts { margin-top: auto; padding-top: 22px; border-top: 1px solid var(--line); }
   .ms-pk { margin: 0 0 10px; display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--muted); }
   .ms-pk b { color: var(--ink); font-variant-numeric: tabular-nums; }

@@ -136,6 +136,14 @@ const H = model.horizon;
 
   <div class="wrap sx-grid" id="estimation">
     <form class="sx-form rise d3" aria-label="Vos données" onsubmit="return false">
+      <div class="sx-cfg">
+        <p class="sx-cfgt">Configurez votre projet</p>
+        <ul class="sx-cfgl">
+          <li><b>{model.fields.length}</b><span>caractéristiques de votre projet</span></li>
+          <li><b>{model.assumptions.length}</b><span>hypothèses de calcul modifiables, sources citées</span></li>
+          <li><b>1&#8239;000</b><span>scénarios recalculés à chaque réglage</span></li>
+        </ul>
+      </div>
       {groups.map((g) => (
         <fieldset class="sx-group">
           <legend>{g}</legend>
@@ -158,7 +166,7 @@ const H = model.horizon;
         </fieldset>
       ))}
       <details class="sx-adv">
-        <summary>Hypothèses de calcul, modifiables</summary>
+        <summary>Les {model.assumptions.length} hypothèses de calcul, modifiables et sourcées</summary>
         <div class="sx-adv-grid">
           {model.assumptions.map((h) => (
             <div class="sx-af">
@@ -1220,6 +1228,13 @@ const H = model.horizon;
 
 
   /* Version 3 : verdict, risque, marché, scénarios */
+  .sx-cfg { padding: 16px 18px; border-radius: 20px; background: #fff; border: 1px solid #e3e8ff; box-shadow: 0 10px 30px -22px rgba(36,72,245,.6); }
+  .sx-cfgt { margin: 0 0 10px; font-weight: 700; font-size: 15px; color: var(--ink); }
+  .sx-cfgl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .sx-cfgl li { display: flex; flex-direction: column; gap: 2px; }
+  .sx-cfgl b { font-size: 24px; letter-spacing: -0.03em; color: var(--cobalt); font-variant-numeric: tabular-nums; }
+  .sx-cfgl span { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+  @media (max-width: 420px) { .sx-cfgl { grid-template-columns: 1fr; } .sx-cfgl li { flex-direction: row; align-items: baseline; gap: 10px; } .sx-cfgl b { font-size: 20px; min-width: 52px; } }
   .sx-rain { display: flex; flex-direction: column; gap: 8px; }
   .sx-quick { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 14px 14px 18px; border-radius: 18px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); color: #fff !important; text-decoration: none !important; transition: background-color .3s, border-color .3s; }
   .sx-quick:hover { background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.25); }
