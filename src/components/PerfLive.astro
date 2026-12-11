@@ -1,6 +1,8 @@
 ---
 // Diagnostic Performance en direct, sur l'accueil : même moteur que /performance/, 1 000 scénarios recalculés à chaque geste.
 import { AXES, LEVELS } from '../lib/perf.js';
+import { SITE } from '../config';
+const bookHref = SITE.bookingUrl || '/accompagnement/#contact';
 ---
 <section class="plive" aria-labelledby="titre-plive">
   <div class="wrap">
@@ -57,9 +59,9 @@ import { AXES, LEVELS } from '../lib/perf.js';
           <p class="pl-sub" id="pl-rate">soit 3 070 € par jour</p>
         </div>
         <div class="pl-cta">
-          <a class="btn pl-go" id="pl-go" href="/performance/#diagnostic">Affiner en 12 questions</a>
-          <a class="pl-see" id="pl-see" href="/performance/">Voir le détail de ce calcul</a>
-          <small>Gratuit, sans inscription, trois minutes. Hypothèses et sources publiées.</small>
+          <a class="btn pl-go" id="pl-book" href={bookHref} data-base={bookHref} target="_blank" rel="noopener">Vérifier ce chiffre avec un expert, 30 min</a>
+          <span class="pl-alt"><a class="pl-see" id="pl-go" href="/performance/#diagnostic">Affiner en 12 questions</a><a class="pl-see" id="pl-see" href="/performance/">Voir le détail du calcul</a></span>
+          <small>Appel gratuit en visio, sans engagement. Diagnostic sans inscription, hypothèses et sources publiées.</small>
         </div>
       </div>
     </div>
@@ -206,6 +208,8 @@ import { AXES, LEVELS } from '../lib/perf.js';
       const lnk = { i: state(lv).inputs, n: noProd ? 1 : 0, u: 'stock' };
       ($('#pl-go') as HTMLAnchorElement).href = `/performance/#d=${enc(lnk)}`;
       ($('#pl-see') as HTMLAnchorElement).href = `/performance/#d=${enc({ ...lnk, a: state(lv).answers })}`;
+      const bk = $('#pl-book') as HTMLAnchorElement; const base = bk.dataset.base || '';
+      try { if (/cal\.com\//.test(base)) { const u = new URL(base); u.searchParams.set('notes', `Diagnostic Performance : CA ${caTxt(ca)}, gain annuel médian ${money(p50)} (de ${money(p10)} à ${money(p90)}).`); bk.href = u.toString(); } } catch { /* lien inchangé */ }
       if (!W) return;
       targets();
       if (!seen) return;
@@ -344,6 +348,7 @@ import { AXES, LEVELS } from '../lib/perf.js';
   .pl-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
   .pl-go { background: #fff; color: #000 !important; min-height: 54px; padding: 0 28px; font-size: 17px; }
   .pl-go:hover { background: #e9ecff; }
+  .pl-alt { display: flex; flex-wrap: wrap; gap: 4px 20px; }
   .pl-see { color: #b8c4ff !important; font-weight: 600; font-size: 15.5px; padding: 10px 0; margin: -10px 0; }
   .pl-cta small { font-size: 13.5px; color: rgba(255,255,255,.45); line-height: 1.45; }
 

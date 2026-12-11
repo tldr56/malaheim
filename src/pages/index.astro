@@ -5,7 +5,7 @@ import Logo from '../components/Logo.astro';
 import PerfLive from '../components/PerfLive.astro';
 import { SITE, SOFTWARE, GUIDES, KITS } from '../config';
 import { SIM_LIST, defaults as simDefaults } from '../lib/sims.js';
-import { labelData, histSvg } from '../lib/label.js';
+import { labelData, histSvg, ringSvg } from '../lib/label.js';
 const est = Object.fromEntries(SIM_LIST.map((m) => { const d = simDefaults(m); return [m.sw, { slug: m.slug, code: m.code, ...labelData(m, d.i, d.a) }]; }));
 const kitTotal = KITS.reduce((n, k) => n + k.reqs, 0);
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="5 12.5 10 17 19 7.5"></polyline></svg>';
@@ -93,7 +93,7 @@ const jsonLd = {
   description: 'Choix de logiciels supply chain et conseil en transformation digitale.',
 };
 ---
-<Base title="Accueil" description="MALAHEIM Consulting accompagne les PME et ETI dans le choix et le déploiement de leurs logiciels supply chain, à coût maîtrisé : simulation offerte, dossier de décision à 19 € HT, kits à 149 € HT, expert à l'heure." jsonLd={jsonLd} dock={false}>
+<Base title="Accueil" description="MALAHEIM Consulting accompagne les PME et ETI dans le choix et le déploiement de leurs logiciels supply chain, à coût maîtrisé : simulation offerte, dossier de décision à 19 € HT, kits à 149 € HT, expert à l'heure." jsonLd={jsonLd} dockText="Un expert relit votre projet : 30 min offertes" dockCta="Réserver 30 min" dockHref={bookHref}>
 
   <section id="orientation" class="hero" aria-labelledby="titre-accueil">
     <div class="wrap hero-head">
@@ -107,6 +107,11 @@ const jsonLd = {
         <li><b>dès {SITE.hourlyRate}</b><span>l’expert, si besoin</span></li>
       </ul>
       <p class="hero-note rise d3">Le kit complet coûte moins de deux heures d’expert. Sans abonnement, sans engagement.</p>
+      <div class="hero-cta rise d3">
+        <a class="btn btn-gold btn-lg hero-book" href={bookHref} target="_blank" rel="noopener" data-book="hero">Réserver 30 min avec un expert</a>
+        <a class="btn btn-line btn-lg" href="#orientation">Voir un chiffrage en direct</a>
+      </div>
+      <p class="hero-cta-n rise d3">Gratuit, en visio, sans engagement. Vous repartez avec un budget et un premier plan d’action.</p>
     </div>
 
     <div class="wrap">
@@ -114,12 +119,14 @@ const jsonLd = {
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
         <div class="tiles" role="group" aria-label="Votre problème">
           <p class="tiles-k"><b>Quel est votre problème&#8239;?</b> Choisissez ce qui vous ressemble.</p>
+          <div class="tiles-row">
           {pains.map((p, i) => (
             <button type="button" class="tile-btn rise" style={`animation-delay: ${0.7 + i * 0.07}s`} data-for={p.slug} aria-pressed="false" aria-controls="reponse">
               <span class="tb-code">{p.code}</span>
               <span class="tb-t">{p.t}</span>
             </button>
           ))}
+          </div>
         </div>
 
         <div class="scene">
@@ -152,6 +159,7 @@ const jsonLd = {
           </svg>
 
           <div class="reponse" id="reponse" aria-live="polite">
+            <div class="lbl-auto" aria-hidden="true"><span><i></i>Exemple calculé en direct, profil type</span><em></em></div>
             <div class="lbl-head" aria-hidden="true">
               <div class="lbl-from"><span>Expéditeur</span><strong><Logo variant="mark" />Malaheim Consulting</strong></div>
               <div><span>Destinataire</span><strong>Votre entreprise</strong></div>
@@ -176,19 +184,20 @@ const jsonLd = {
                     <span class="lbl-ref"><span class="lbl-hw" data-k="hist" set:html={histSvg(e)} /><span><b data-k="run">{e.n.toLocaleString('fr-FR')}</b> scénarios</span></span>
                   </div>
                   <span class="sr-only">{s.long}</span>
-                  <div class={`lbl-stamp lv-${e.level}`} data-k="stamp" aria-hidden="true"><b>{e.stamp}</b></div>
-                  <p class="lbl-verdict" data-k="title">{e.title}</p>
+                  <div class={`av lbl-avis lv-${e.level}`} data-k="avis">
+                    <span class="av-ring" data-k="ring" set:html={ringSvg(e.pn)} />
+                    <span class="av-t"><b data-k="avt">{e.avis}</b><span><span data-k="pn">{e.pn}</span> % des scénarios rentabilisés en {e.H} ans</span></span>
+                  </div>
                   <dl class="ans-facts" data-est={e.slug}>
                     <div><dt>Budget probable<small>8 cas sur 10</small></dt><dd data-k="budget" data-roll>{e.budget}</dd></div>
                     <div><dt>Point mort médian<small>après le lancement</small></dt><dd data-k="be" data-roll>{e.be}</dd></div>
-                    <div><dt>Rentabilisé en {e.H} ans<small>part des scénarios</small></dt><dd data-k="p" data-roll>{e.p}</dd></div>
                     <div class="af-wait"><dt>Chaque mois d’attente<small>gains nets perdus</small></dt><dd data-k="wait" data-roll>{e.wait}</dd></div>
                   </dl>
                   <p class="lbl-time"><i aria-hidden="true"></i><span data-k="time">Calcul complet, profil type.</span> <a href="#simus">Ajuster à vos volumes</a></p>
-                  <a class="btn btn-gold ans-cta" href={`/kits/${k.page}/`}>Le kit {s.code}, {SITE.kitPrice}</a>
-                  {PERF.has(s.slug)
-                    ? <p class="ans-more ans-perf">Le logiciel n’est peut-être pas le premier levier. <a href="/performance/#diagnostic">Faire le diagnostic de performance gratuit</a></p>
-                    : <p class="ans-more"><a href={bookHref}>Parler 30 min à un expert</a> ou <a href={`/logiciels/${s.slug}/`}>lire le guide</a></p>}
+                  <a class="btn btn-gold ans-cta" data-k="book" href={bookHref} target="_blank" rel="noopener">Valider ce chiffrage en 30 min</a>
+                  <p class="ans-more">Gratuit, en visio, sans engagement. {PERF.has(s.slug)
+                    ? <a href="/performance/#diagnostic">Ou le diagnostic de performance gratuit</a>
+                    : <a href={`/kits/${k.page}/`}>Ou avancez seul avec le kit, {SITE.kitPrice}</a>}</p>
                 </div>
               );
             })}
@@ -235,9 +244,9 @@ const jsonLd = {
             <span class="ms-big" id="ms-budget"></span>
             <span class="ms-tier" id="ms-tier"></span>
           </div>
-          <div class="ms-top">
-            <p class="ms-verdict" id="ms-verdict"></p>
-            <div class="ms-stamp lv-go" id="ms-stamp" aria-hidden="true"><b>Feu vert</b></div>
+          <div class="av av-dark ms-avis lv-go" id="ms-avis">
+            <span class="av-ring" id="ms-ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rg-t" cx="22" cy="22" r="18"/><circle class="rg-a" cx="22" cy="22" r="18" pathLength="100" style="stroke-dasharray:0 100"/><text x="22" y="26.5" text-anchor="middle">0</text></svg></span>
+            <span class="av-t"><b id="ms-avt"></b><span id="ms-verdict"></span></span>
           </div>
           <div class="ms-cv">
             <canvas id="ms-rain" role="img" aria-label="Les 1 000 scénarios simulés, rangés par budget : en vert ceux qui sont rentabilisés, en rouge ceux qui ne le sont pas"></canvas>
@@ -252,7 +261,10 @@ const jsonLd = {
             <div class="ms-wait"><span class="ms-k">Chaque mois d’attente</span><strong id="ms-wait"></strong></div>
           </div>
           <p class="ms-time"><i aria-hidden="true"></i><span id="ms-time">Calcul complet en direct</span></p>
-          <a class="btn ms-cta" id="ms-cta" href="/simulateurs/wms/">Affiner dans le simulateur complet</a>
+          <div class="ms-ctas">
+            <a class="btn ms-cta" id="ms-book" href={bookHref} target="_blank" rel="noopener">Faire relire ce budget, 30 min offertes</a>
+            <a class="ms-more" id="ms-cta" href="/simulateurs/wms/">Affiner dans le simulateur complet</a>
+          </div>
         </div>
       </div>
       <p class="ms-all sr-up"><a href="/simulateurs/">Voir les 7 simulateurs</a></p>
@@ -426,6 +438,17 @@ const jsonLd = {
   const saved: Record<string, Record<string, number>> = {};
   const NUMS = /\d{1,3}(?:[\u00a0\u202f ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
   const lastKey: Record<string, string> = {};
+  // Jauge : l'arc se remplit jusqu'à la part de scénarios rentabilisés
+  const setRing = (host: HTMLElement | null, pn: number, from0: boolean) => {
+    if (!host) return; const a = host.querySelector<SVGCircleElement>('.rg-a'); const t = host.querySelector('text');
+    if (!a || !t) return;
+    if (from0 && !reduceM) { a.style.transition = 'none'; a.style.strokeDasharray = '0 100'; void a.getBoundingClientRect(); a.style.transition = ''; }
+    requestAnimationFrame(() => { a.style.strokeDasharray = `${pn} 100`; });
+    const tw = (window as any).mlhTween; if (tw && from0 && !reduceM) { t.textContent = '0'; tw(t, String(pn), 900); } else t.textContent = String(pn);
+  };
+  // Lien de réservation : la note du rendez-vous reprend le chiffrage affiché
+  const BOOK = document.querySelector<HTMLAnchorElement>('[data-book="hero"]')?.getAttribute('href') || '';
+  const bookLink = (note: string) => { try { if (!/cal\.com\//.test(BOOK)) return BOOK; const u = new URL(BOOK); u.searchParams.set('notes', note); return u.toString(); } catch { return BOOK; } };
   const fillLabel = (sw: string, vals: Record<string, number> | null, animate: boolean) => {
     const m = BY_SW[sw]; const box = document.querySelector<HTMLElement>(`.answer[data-for="${sw}"]`);
     if (!m || !box) return 0;
@@ -434,20 +457,21 @@ const jsonLd = {
     const L: any = labelData(m, { ...d.i, ...(vals || {}) }, d.a);
     const ms = performance.now() - t0;
     const k = (n: string) => box.querySelector<HTMLElement>(`[data-k="${n}"]`)!;
-    (['budget', 'be', 'p', 'wait'] as const).forEach((n) => {
+    (['budget', 'be', 'wait'] as const).forEach((n) => {
       const el = k(n); const v = L[n];
       const tw = (window as any).mlhTween;
       if (!tw || reduceM) { el.textContent = v; return; }
       if (animate) el.textContent = v.replace(NUMS, '0');
       tw(el, v, animate ? 950 : 260);
     });
-    k('title').textContent = L.title;
-    const st = k('stamp'); st.className = `lbl-stamp lv-${L.level}`; st.querySelector('b')!.textContent = L.stamp;
+    const av = k('avis'); av.className = `av lbl-avis lv-${L.level}`; k('avt').textContent = L.avis; k('pn').textContent = String(L.pn);
+    setRing(k('ring'), L.pn, animate);
+    const bk = box.querySelector<HTMLAnchorElement>('[data-k="book"]'); if (bk) bk.href = bookLink(`${m.code} : budget ${L.budget}, point mort médian ${L.be}`);
     const hw = k('hist'); hw.classList.toggle('still', !animate); hw.innerHTML = histSvg(L);
     const who = vals && Object.keys(vals).length ? 'selon vos volumes' : 'profil type';
     const msT = ms < 1 ? 'moins de 1' : String(Math.round(ms));
     k('time').textContent = `${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms, ${who}.`;
-    const lg = document.getElementById('fl-legend'); if (lg && !box.hidden) lg.textContent = `${m.code} : ${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms dans votre navigateur`;
+    const lg = document.getElementById('fl-legend'); if (lg && !box.hidden) lg.textContent = `${m.code} : ${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms`;
     if (animate && !reduceM) {
       const run = k('run'); const t1 = performance.now();
       const f = (now: number) => { const p = Math.min(1, (now - t1) / 850); run.textContent = Math.round(L.n * (1 - Math.pow(1 - p, 2))).toLocaleString('fr-FR'); if (p < 1) requestAnimationFrame(f); };
@@ -465,7 +489,7 @@ const jsonLd = {
     // Pluie des 1 000 scénarios : vert, rentabilisé sur l'horizon ; rouge, non rentabilisé
     const cv = document.getElementById('ms-rain') as HTMLCanvasElement;
     const rainV = makeRain(cv, ['#ff6b5e', '#5ee0a0'], ['rgba(255,90,70,.7)', 'rgba(60,220,150,.75)']);
-    let seen = false; let lastLevel = ''; let lastSim = ''; let pend = 0; let rq = 0;
+    let seen = false; let pend = 0; let rq = 0;
     const $i = (id: string) => document.getElementById(id)!;
     const tw = (id: string, t: string) => { const f = (window as any).mlhTween; if (f && !reduceM) f($i(id), t, 380); else $i(id).textContent = t; };
     const draw = (mode: 'hop' | 'snap' | 'rain' = 'hop') => {
@@ -474,14 +498,15 @@ const jsonLd = {
       const r = A.r; const mc = r.mc; const L: any = fromAnalysis(m, A);
       tw('ms-budget', L.budget);
       $i('ms-tier').textContent = r.tier.name;
-      $i('ms-verdict').textContent = L.title;
+      $i('ms-verdict').textContent = `${L.pn} % des scénarios rentabilisés en ${m.horizon} ans. ${L.title}.`;
+      $i('ms-avt').textContent = L.avis; $i('ms-avis').className = `av av-dark ms-avis lv-${L.level}`;
+      if (seen) setRing($i('ms-ring'), L.pn, mode === 'rain');
+      ($i('ms-book') as HTMLAnchorElement).href = bookLink(`${m.code} : budget ${L.budget}, ${L.pn} % des scénarios rentabilisés`);
       tw('ms-delay', `${mc.months.p10} à ${mc.months.p90} mois`);
       tw('ms-pay', L.be);
       tw('ms-rec', r.recurring > 0 ? `${money(r.recurring)} par an` : 'Aucun');
       tw('ms-wait', L.wait);
-      const st = $i('ms-stamp'); st.querySelector('b')!.textContent = L.stamp;
-      if (L.level !== lastLevel || cur !== lastSim) { st.className = `ms-stamp lv-${L.level}`; void st.offsetWidth; if (seen) st.classList.add('is-hit'); lastLevel = L.level; }
-      lastSim = cur;
+
       // Tirages bruts : budget de chaque scénario, couleur selon son point mort
       const V = scenarioView(mc);
       rainV.set(V.vals, V.cls, V.dom, seen ? mode : 'idle');
@@ -503,7 +528,7 @@ const jsonLd = {
       const q = new URLSearchParams(); Object.entries(vals).forEach(([k, v]) => q.set(k, String(v)));
       (document.getElementById('ms-cta') as HTMLAnchorElement).href = `/simulateurs/${m.slug}/?${q.toString()}`;
     };
-    new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { seen = true; o.disconnect(); draw('rain'); $i('ms-stamp').classList.add('is-hit'); } }, { threshold: 0.35 }).observe(cv);
+    new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { seen = true; o.disconnect(); draw('rain'); } }, { threshold: 0.35 }).observe(cv);
     window.addEventListener('resize', () => { clearTimeout(pend); pend = window.setTimeout(() => { rainV.resize(); if (seen) draw('snap'); }, 150); });
     const build = () => {
       const m = SIMS[cur]; vals = { ...(saved[cur] || {}) };
@@ -536,7 +561,6 @@ const jsonLd = {
   const answers = Array.from(document.querySelectorAll<HTMLElement>('.answer'));
   const nodes = Array.from(document.querySelectorAll<SVGGElement>('.node'));
   const panel = document.getElementById('reponse');
-  let demo: number | undefined;
   const light = (slug: string, cls: string) => nodes.forEach((n) => n.classList.toggle(cls, n.dataset.node === slug));
   const flowSvg = document.querySelector<SVGSVGElement>('.flow');
   const fpaths = Array.from(document.querySelectorAll<SVGPathElement>('.fl-path'));
@@ -577,31 +601,60 @@ const jsonLd = {
     };
     requestAnimationFrame(f);
   };
-  const show = (slug: string, scroll: boolean) => {
-    if (demo) { window.clearInterval(demo); demo = undefined; light('', 'is-demo'); heat(''); }
+  const stageEl = document.querySelector<HTMLElement>('.stage');
+  const row = document.querySelector<HTMLElement>('.tiles-row');
+  const autoBar = document.querySelector<HTMLElement>('.lbl-auto');
+  const AUTO_MS = 6500;
+  const show = (slug: string, scroll: boolean, demo = false) => {
     answers.forEach((a) => { a.hidden = a.dataset.for !== slug; });
     btns.forEach((b) => { const on = b.dataset.for === slug; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
     light(slug, 'is-on');
     const hotList = heat(slug); comets(slug, hotList);
     if (BY_SW[slug]) fillLabel(slug, saved[BY_SW[slug].slug] || null, true); else if (legend) legend.textContent = 'Flux en temps réel';
+    // Sur téléphone, la vignette choisie glisse dans la rangée sans faire défiler la page
+    const on = btns.find((b) => b.dataset.for === slug);
+    if (row && on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: Math.max(0, on.offsetLeft - 20), behavior: reduceM ? 'auto' : 'smooth' });
+    if (demo) { if (autoBar) { autoBar.style.setProperty('--autod', `${AUTO_MS}ms`); autoBar.classList.remove('run'); void autoBar.offsetWidth; autoBar.classList.add('run'); } return; }
     const fact = document.querySelector<HTMLElement>(`.answer[data-for="${slug}"] .ans-facts`);
     document.dispatchEvent(new CustomEvent('malaheim:choice', { detail: fact ? fact.dataset.est : null }));
-    if (scroll && panel && window.matchMedia('(max-width: 1180px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (scroll && panel && window.matchMedia('(max-width: 1180px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
-  btns.forEach((b) => b.addEventListener('click', () => { show(b.dataset.for!, true); history.replaceState(null, '', `#${b.dataset.for}`); }));
-  nodes.forEach((n) => n.addEventListener('click', () => { show(n.dataset.node!, false); history.replaceState(null, '', `#${n.dataset.node}`); }));
+
+  // Démonstration en direct : tant que le visiteur n'a rien choisi, l'étiquette calcule
+  // tour à tour chaque logiciel. Le premier clic (ou toucher) l'arrête pour de bon.
+  const ORDER = ['wms', 'tms', 'erp', 'automatisation-wcs', 'oms', 'sop-planification', 'donnees-pilotage'];
+  let autoT = 0; let autoI = 0; let autoOn = !reduceM; let autoVisible = false;
+  const autoStep = () => { show(ORDER[autoI++ % ORDER.length], false, true); };
+  const autoStart = () => { if (!autoOn || autoT) return; stageEl?.classList.add('is-auto'); autoStep(); autoT = window.setInterval(autoStep, AUTO_MS); };
+  const autoPause = () => { if (autoT) { window.clearInterval(autoT); autoT = 0; } };
+  const autoStop = () => { autoOn = false; autoPause(); stageEl?.classList.remove('is-auto'); };
+  stageEl?.addEventListener('click', autoStop, { once: true });
+  stageEl?.addEventListener('keydown', autoStop, { once: true });
+
+  btns.forEach((b) => b.addEventListener('click', () => { autoStop(); show(b.dataset.for!, true); history.replaceState(null, '', `#${b.dataset.for}`); }));
+  nodes.forEach((n) => n.addEventListener('click', () => { autoStop(); show(n.dataset.node!, false); history.replaceState(null, '', `#${n.dataset.node}`); }));
   btns.forEach((b) => {
-    b.addEventListener('mouseenter', () => { if (!demo) light(b.dataset.for!, 'is-hover'); });
+    b.addEventListener('mouseenter', () => light(b.dataset.for!, 'is-hover'));
     b.addEventListener('mouseleave', () => light('', 'is-hover'));
   });
   const initial = location.hash.slice(1);
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (initial && btns.some((b) => b.dataset.for === initial)) show(initial, false);
-  else if (!reduce) {
-    // Démonstration discrète tant que le visiteur n'a pas choisi
-    let i = 0;
-    const order = nodes.map((n) => n.dataset.node!);
-    window.setTimeout(() => { if (!btns.some((b) => b.classList.contains('is-on'))) { demo = window.setInterval(() => { const sl = order[i++ % order.length]; light(sl, 'is-demo'); heat(sl); }, 1700); } }, 2200);
+  const reduce = reduceM;
+  if (initial && btns.some((b) => b.dataset.for === initial)) { autoOn = false; show(initial, false); }
+  if (stageEl && 'IntersectionObserver' in window) {
+    let first = true;
+    new IntersectionObserver((en) => {
+      autoVisible = en[0].isIntersecting;
+      if (!autoVisible) { autoPause(); return; }
+      if (first) { first = false; window.setTimeout(() => { if (autoVisible) autoStart(); }, 600); } else autoStart();
+    }, { threshold: 0.08 }).observe(stageEl);
+  }
+
+  // La barre de réservation s'efface quand un bouton de réservation est déjà à l'écran
+  const dockEl = document.getElementById('dock');
+  if (dockEl && 'IntersectionObserver' in window) {
+    const seenB = new Set<Element>();
+    const dio = new IntersectionObserver((en) => { en.forEach((e) => { if (e.isIntersecting) seenB.add(e.target); else seenB.delete(e.target); }); dockEl.classList.toggle('is-off', seenB.size > 0); });
+    document.querySelectorAll('.hero-book, [data-k="book"], #ms-book, #pl-book, .final-cta').forEach((el) => dio.observe(el));
   }
 
   // Compteurs animés à l'apparition
@@ -620,8 +673,8 @@ const jsonLd = {
 
 <style>
   /* Ouverture */
-  .hero { padding-block: 56px 40px; }
-  .hero-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 40px; }
+  .hero { padding-block: 40px 32px; }
+  .hero-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 26px; }
   .hero-k { margin: 0; font-size: 19px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
   .hero-title { margin: 0; max-width: 13em; font-size: clamp(40px, 6.2vw, 92px); line-height: 1.02; letter-spacing: -0.05em; font-weight: 700; text-wrap: balance; }
   .hero-em { color: #2448f5; }
@@ -641,6 +694,10 @@ const jsonLd = {
   .hero-prices li span { font-size: 13.5px; color: var(--muted); }
   .hero-prices li.on { background: #000; color: #fff; } .hero-prices li.on span { color: rgba(255,255,255,.7); }
   .hero-note { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+  .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+  .hero-note { display: none; }
+  .hero-cta-n { margin: 0; font-size: 14px; color: var(--muted); }
+  @media (max-width: 640px) { .hero-cta { width: 100%; flex-direction: column; } .hero-cta .btn { justify-content: center; width: 100%; } .answer .ans-cta { font-size: 16px; } }
   @media (max-width: 640px) { .hero-prices { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .hero-prices li { min-width: 0; padding: 12px 10px; } .hero-prices li b { font-size: 20px; } .hero-prices li span { font-size: 12.5px; text-align: center; } }
   .hero-lead { margin: 8px 0 0; max-width: 26em; font-size: clamp(19px, 2vw, 26px); line-height: 1.3; letter-spacing: -0.02em; color: var(--muted); font-weight: 500; }
 
@@ -653,6 +710,7 @@ const jsonLd = {
   @keyframes drift { to { transform: translate(-80px, 60px) scale(1.15); } }
 
   .tiles { display: flex; flex-direction: column; }
+  .tiles-row { display: contents; }
   .tiles-k { margin: 0 0 10px; font-size: 15px; color: rgba(255,255,255,.6); font-weight: 500; } .tiles-k b { color: #fff; font-size: 20px; letter-spacing: -0.02em; margin-right: 6px; }
   .tile-btn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 15px 6px; cursor: pointer; font: inherit; color: rgba(255,255,255,.62); background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.1); transition: color .35s, padding .5s var(--ease); }
   .tile-btn:last-child { border-bottom: 0; }
@@ -703,8 +761,7 @@ const jsonLd = {
   .lbl-head strong :global(.logo-mark) { flex: none; width: 24px; height: auto; }
   .answer[hidden] { display: none !important; }
   .answer { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-  .answer:not([data-for='none']) { animation: print .8s cubic-bezier(.2,.8,.2,1) both, thud .28s ease-out 1.42s; }
-  @keyframes thud { 0%, 100% { translate: 0 0; } 35% { translate: 0 2px; } }
+  .answer:not([data-for='none']) { animation: print .8s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes print { from { clip-path: inset(0 0 100% 0); transform: translateY(-14px); } to { clip-path: inset(0 0 0 0); transform: none; } }
   .lbl-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -16px 2px; padding: 12px 16px; border-bottom: 1px dashed var(--ink); }
   .lbl-big { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: -0.045em; color: var(--ink); }
@@ -722,13 +779,17 @@ const jsonLd = {
   .lbl-hw :global(rect) { transform-box: fill-box; transform-origin: 50% 100%; }
   .answer:not([hidden]) .lbl-hw:not(.still) :global(rect) { animation: hgrow .5s var(--ease) both; animation-delay: calc(.25s + var(--k) * 22ms); }
   @keyframes hgrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-  .lbl-stamp { position: absolute; right: 14px; top: 84px; z-index: 2; pointer-events: none; transform: rotate(-9deg); padding: 6px 10px; border-radius: 7px; color: #138a4b;
-    border: 2.5px solid currentColor; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px currentColor; background: rgba(255,255,255,.65); mix-blend-mode: multiply; }
-  .lbl-stamp b { display: block; font-size: 12.5px; line-height: 1; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
-  .lbl-stamp.lv-prep { color: #b26a00; } .lbl-stamp.lv-wait { color: #c62828; }
-  .answer:not([hidden]) .lbl-stamp { animation: stamp .45s cubic-bezier(.3,1.5,.5,1) 1.15s both; }
-  @keyframes stamp { from { opacity: 0; transform: rotate(-16deg) scale(2.6); } 55% { opacity: 1; } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
-  .lbl-verdict { margin: 0; padding-right: 118px; min-height: 2.6em; font-size: 14px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; color: var(--ink); }
+  .lbl-avis { margin-top: -2px; color: var(--ink); }
+  .lbl-avis .av-t b { font-size: 14.5px; }
+  .lbl-avis .av-t span { color: var(--ink); }
+  .lbl-auto { display: none; position: relative; padding: 8px 14px 9px; background: #000; color: #fff; font-size: 11.5px; font-weight: 600; letter-spacing: .01em; }
+  .lbl-auto span { display: flex; align-items: center; gap: 8px; }
+  .lbl-auto i { width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 8px #ff3b30; animation: blink 1.2s ease-in-out infinite; }
+  .lbl-auto em { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #8fa2ff; transform-origin: left; transform: scaleX(0); }
+  .stage.is-auto .lbl-auto { display: block; }
+  .stage.is-auto .reponse::before { display: none; }
+  .lbl-auto.run em { animation: autobar var(--autod, 6s) linear both; }
+  @keyframes autobar { to { transform: scaleX(1); } }
   .lbl-time { margin: -2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; line-height: 1.35; color: var(--dim); }
   .lbl-time i { width: 6px; height: 6px; border-radius: 50%; background: #30d158; flex: none; }
   .lbl-time a { font-weight: 600; }
@@ -753,7 +814,8 @@ const jsonLd = {
   .ans-steps strong { flex: none; min-width: 88px; font-size: 16px; color: var(--ink); }
 
   @media (max-width: 1180px) {
-    .stage { grid-template-columns: 1fr; padding: 28px; }
+    .stage { grid-template-columns: minmax(0, 1fr); padding: 28px; }
+    .tiles, .scene { min-width: 0; }
     .tiles { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
     .tiles-k { grid-column: 1 / -1; }
     .tile-btn:nth-last-child(2) { border-bottom: 0; }
@@ -763,8 +825,14 @@ const jsonLd = {
   @media (max-width: 760px) {
     .hero { padding-top: 48px; }
     .stage { padding: 20px; border-radius: 28px; }
-    .tiles { grid-template-columns: 1fr; }
-    .tile-btn:nth-last-child(2) { border-bottom: 1px solid rgba(255,255,255,.1); }
+    .tiles { display: block; }
+    .tiles-row { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -20px; padding: 2px 20px 6px; scroll-padding-left: 20px; }
+    .tiles-row::-webkit-scrollbar { display: none; }
+    .tile-btn, .tile-btn:last-child, .tile-btn:nth-last-child(2) { flex: 0 0 196px; scroll-snap-align: start; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 104px; padding: 12px 14px !important; border: 1px solid rgba(255,255,255,.14); border-radius: 18px; background: rgba(255,255,255,.04); }
+    .tile-btn.is-on { border-color: #2448f5; background: rgba(36,72,245,.2); }
+    .tile-btn:hover { padding-left: 14px; }
+    .tb-t { font-size: 14.5px; }
+    .tiles-k { margin-bottom: 12px; }
     .scene { grid-template-columns: 1fr; }
     .reponse { width: 100%; }
   }
@@ -789,13 +857,11 @@ const jsonLd = {
   .ms-fields :global(input[type=range]::-webkit-slider-thumb) { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3), 0 0 0 .5px rgba(0,0,0,.08); }
   .ms-fields :global(input[type=range]::-moz-range-thumb) { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
   .ms-out { position: relative; background: radial-gradient(520px 320px at 100% 0%, rgba(36,72,245,.35), transparent 70%), #000; color: #fff; padding: 40px 40px 36px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
-  .ms-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 6px; }
-  .ms-stamp { flex: none; margin-right: 4px; transform: rotate(-8deg); padding: 7px 11px; border-radius: 8px; color: #5ee0a0; border: 2.5px solid currentColor; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3.5px currentColor, 0 0 24px -4px currentColor; }
-  .ms-stamp b { display: block; font-size: 13px; line-height: 1; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
-  .ms-stamp.lv-prep { color: #ffb547; } .ms-stamp.lv-wait { color: #ff6b5e; }
-  .ms-stamp.is-hit { animation: msstamp .45s cubic-bezier(.3,1.5,.5,1) both; }
-  @keyframes msstamp { from { opacity: 0; transform: rotate(-15deg) scale(2.4); } 55% { opacity: 1; } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
-  .ms-verdict { margin: 0; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.82); }
+  .ms-avis { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+  .ms-avis .av-t b { font-size: 15px; }
+  .ms-avis .av-t span { color: #fff; opacity: .7; font-size: 13px; }
+  .ms-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
+  .ms-more { color: rgba(255,255,255,.8) !important; font-weight: 600; font-size: 15px; padding: 10px 0; }
   .ms-cv { position: relative; margin-top: 22px; }
   #ms-rain { display: block; width: 100%; height: 150px; }
   .ms-mk { position: absolute; left: 0; top: -14px; bottom: 0; width: 0; border-left: 1.5px dashed rgba(255,255,255,.55); transition: transform .5s var(--ease); pointer-events: none; }
@@ -825,7 +891,7 @@ const jsonLd = {
   .ms-row div { background: rgba(255,255,255,.07); border-radius: 16px; padding: 12px 14px; }
   .ms-row strong { display: block; margin-top: 2px; font-size: 17px; letter-spacing: -0.02em; }
   @media (max-width: 860px) { .ms-pl { display: none; } }
-  @media (max-width: 480px) { .ms-out { padding: 28px 20px 24px; } #ms-rain { height: 120px; } .ms-stamp b { font-size: 11.5px; } .ms-row strong { font-size: 15px; } }
+  @media (max-width: 480px) { .ms-out { padding: 28px 20px 24px; } #ms-rain { height: 120px; } .ms-row strong { font-size: 15px; } }
   .ms-cta { align-self: flex-start; background: #fff !important; color: #000 !important; }
   .ms-cta:hover { background: #fff !important; color: #000 !important; }
   .ms-all { margin: 28px 0 0; text-align: center; font-size: 17px; font-weight: 500; }
@@ -928,10 +994,10 @@ const jsonLd = {
 
   @media (prefers-reduced-motion: reduce) {
     .stage, .glow i, .fl-live, .node.is-on .nd-pulse, .node.is-demo .nd-pulse { animation: none !important; }
+    .answer, .lbl-auto i, .lbl-auto em, .lbl-hw :global(rect), .answer[data-for='none'] .lbl-ref::after { animation: none !important; }
     .pk { display: none; }
     .fl-path { stroke-dashoffset: 0; animation: none; }
     .fl-dash { opacity: 1; animation: none; }
     .node { opacity: 1; animation: none; }
-    .ms-stamp, .answer, .lbl-stamp, .lbl-hw :global(rect), .answer[data-for='none'] .lbl-ref::after { animation: none !important; }
-  }
+    }
 </style>

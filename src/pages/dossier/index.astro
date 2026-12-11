@@ -43,7 +43,7 @@ import { SITE } from '../../config';
   const sMoney = (v: number) => (v < 0 ? `-${money(-v)}` : money(v));
   const pc = (x: number) => `${Math.round(x * 100)} %`;
   const beTxt = (be: number, H: number) => (Number.isFinite(be) ? `${be} mois` : `au-delà de ${H} ans`);
-  const LV: Record<string, string> = { go: 'Feu vert', prep: 'À sécuriser', wait: 'À revoir' };
+  const LV: Record<string, string> = { go: 'Avis favorable', prep: 'Avis favorable sous conditions', wait: 'Avis défavorable en l’état' };
   let brand: any = null; // marque du cabinet (Pass Pro) : nom et logo à la place de ceux de Malaheim
   const logo = () => (brand && brand.logo ? `<img src="${esc(brand.logo)}" alt="${esc(brand.cabinet || '')}" class="dz-blogo">` : ($('dz-logo') as HTMLTemplateElement).innerHTML);
   const issuer = () => (brand && brand.cabinet ? brand.cabinet : 'MALAHEIM Consulting');

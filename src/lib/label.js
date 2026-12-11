@@ -3,6 +3,11 @@
 import { analyse, money } from './sims.js';
 
 export const STAMP = { go: 'Feu vert', prep: 'À sécuriser', wait: 'Pas maintenant' };
+// Avis rendu sur le projet, dans les termes d'un comité d'investissement
+export const AVIS = { go: 'Avis favorable', prep: 'Avis favorable sous conditions', wait: 'Avis défavorable en l’état' };
+
+// Jauge circulaire : part des 1 000 scénarios rentabilisés sur l'horizon
+export const ringSvg = (pn) => `<svg viewBox="0 0 44 44" aria-hidden="true"><circle class="rg-t" cx="22" cy="22" r="18"/><circle class="rg-a" cx="22" cy="22" r="18" pathLength="100" style="stroke-dasharray:${pn} 100"/><text x="22" y="26.5" text-anchor="middle">${pn}</text></svg>`;
 
 export function labelData(model, i, a) {
   return fromAnalysis(model, analyse(model, i, a));
@@ -21,6 +26,8 @@ export function fromAnalysis(model, A) {
     wait: wait > 0 ? `${money(wait)} par mois` : 'Aucun gain mesurable',
     level: A.verdict.level,
     stamp: STAMP[A.verdict.level],
+    avis: AVIS[A.verdict.level],
+    pn: Math.round(mc.pWithin * 100),
     title: A.verdict.title,
     bins, lo, hi, p10: mc.budget.p10, p90: mc.budget.p90, n: mc.n,
   };
