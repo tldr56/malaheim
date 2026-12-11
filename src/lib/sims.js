@@ -984,6 +984,8 @@ export function monteCarlo(model, b, N = 1000) {
     net: { p10: Ne.p10, p50: Ne.p50, p90: Ne.p90 },
     breakEven: { p10: Be.p10, p50: Be.p50, p90: Be.p90 },
     hist: { lo, hi, bins },
+    // Tirages bruts, dans l'ordre : budget de chaque scénario et mois de son point mort (Infinity si non atteint)
+    draws: { budget: budgets, be: bes },
   };
 }
 

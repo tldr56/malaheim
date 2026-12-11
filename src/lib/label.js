@@ -5,7 +5,10 @@ import { analyse, money } from './sims.js';
 export const STAMP = { go: 'Feu vert', prep: 'À sécuriser', wait: 'Pas maintenant' };
 
 export function labelData(model, i, a) {
-  const A = analyse(model, i, a);
+  return fromAnalysis(model, analyse(model, i, a));
+}
+
+export function fromAnalysis(model, A) {
   const r = A.r; const mc = r.mc; const H = model.horizon;
   const be = mc.breakEven.p50;
   const wait = A.inaction.monthly;

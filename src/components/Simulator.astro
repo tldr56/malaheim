@@ -176,6 +176,7 @@ const H = model.horizon;
         <a class="sx-vd" id="r-vd" href="#t-verdict">
           <span class="sx-vdot" aria-hidden="true"></span>
           <span class="sx-vtxt"><span class="sx-vlab" id="r-vlab"></span><strong id="r-vtitle"></strong></span>
+          <span class="sx-stamp" id="r-stamp" aria-hidden="true"><b></b></span>
         </a>
       )}
       <div class="sx-tier">
@@ -188,6 +189,14 @@ const H = model.horizon;
         <span class="sx-big" id="r-budget"></span>
         <span class="sx-small" id="r-central"></span>
       </div>
+      {v3 && (
+        <div class="sx-rain">
+          <div class="sx-rh"><span class="sx-rk">Vos 1&#8239;000 scénarios, un point chacun</span><span class="sx-rt" id="r-rt"></span></div>
+          <div class="sx-rcv"><canvas id="r-rain" role="img" aria-label="Les 1 000 scénarios simulés rangés par budget : en vert ceux qui sont rentabilisés, en rouge ceux qui ne le sont pas"></canvas><span class="sx-rmk" id="r-rmk" aria-hidden="true"><i id="r-rmkt"></i></span></div>
+          <div class="sx-rax" aria-hidden="true"><span id="r-ra0"></span><span id="r-ra1"></span></div>
+          <p class="sx-rlg"><span><i class="ok"></i><span><b id="r-rok"></b> rentabilisés en {H} ans</span></span><span><i class="ko"></i><span><b id="r-rko"></b> non rentabilisés</span></span></p>
+        </div>
+      )}
       <div class="sx-gate" id="gate" data-step="sign">
         <strong class="sx-gt" id="gate-t">Votre première simulation complète est offerte</strong>
         <ul class="sx-gl" id="gate-list">
@@ -452,6 +461,8 @@ const H = model.horizon;
 
 <script>
   import { SIMS, defaults, simulate, money, sensitivity, verdict, inaction, scenarios } from '../lib/sims.js';
+  import { makeRain, scenarioView } from '../scripts/rain';
+  import { STAMP } from '../lib/label.js';
 
   const root = document.querySelector<HTMLElement>('.simx')!;
   const model = SIMS[root.dataset.slug!];
@@ -526,9 +537,32 @@ const H = model.horizon;
       <path d="${line(r.cumCost)}" class="lc"/><path d="${line(r.cumGain)}" class="lg"/>${be}`;
   };
 
+  // Pluie des 1 000 scénarios et tampon du verdict
+  const rcv = document.getElementById('r-rain') as HTMLCanvasElement | null;
+  const rainS = rcv ? makeRain(rcv, ['#ff6b5e', '#5ee0a0'], ['rgba(255,90,70,.7)', 'rgba(60,220,150,.75)']) : null;
+  let rSeen = false; let rLevel = ''; let calcMs = 0;
+  const rainUpd = (r: any, vd: any, mode: 'hop' | 'snap' | 'rain' = 'hop') => {
+    if (!rainS || !r.mc || !rcv) return;
+    const V = scenarioView(r.mc);
+    rainS.set(V.vals, V.cls, V.dom, rSeen ? mode : 'idle');
+    $('r-rok').textContent = V.nOk.toLocaleString('fr-FR'); $('r-rko').textContent = V.nKo.toLocaleString('fr-FR');
+    $('r-ra0').textContent = money(V.lo); $('r-ra1').textContent = `${money(V.hi)} et plus`;
+    const W = rainS.width(); const x = Math.max(0, Math.min(W, rainS.px(r.mc.budget.p90)));
+    $('r-rmk').style.transform = `translateX(${x}px)`;
+    const lab = $('r-rmkt'); lab.textContent = `9 fois sur 10 : ${money(r.mc.budget.p90)}`;
+    lab.style.transform = `translateX(${x + 8 + lab.offsetWidth > W ? -lab.offsetWidth - 8 : 8}px)`;
+    $('r-rt').textContent = `calculés en ${calcMs < 1 ? 'moins de 1' : Math.round(calcMs)} ms`;
+    const st = document.getElementById('r-stamp');
+    if (st && vd) { st.querySelector('b')!.textContent = (STAMP as any)[vd.level]; if (vd.level !== rLevel) { st.className = `sx-stamp lv-${vd.level}`; void st.offsetWidth; if (rSeen) st.classList.add('is-hit'); rLevel = vd.level; } }
+  };
+  if (rcv) {
+    new IntersectionObserver((en, o) => { if (!en[0].isIntersecting || !last || !state) return; rSeen = true; o.disconnect(); rainUpd(last, verdict(model, state.i, last, null), 'rain'); document.getElementById('r-stamp')?.classList.add('is-hit'); }, { threshold: 0.3 }).observe(rcv);
+    let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => { rainS?.resize(); if (rSeen && last && state) rainUpd(last, verdict(model, state.i, last, null), 'snap'); }, 150); });
+  }
+
   const render = () => {
     const { i, a } = read(); state = { i, a };
-    const r = simulate(model, i, a); last = r;
+    const tc = performance.now(); const r = simulate(model, i, a); calcMs = performance.now() - tc; last = r;
     const vd = V3 ? verdict(model, i, r, null) : null;
     $('r-tier').textContent = r.tier.name;
     $('r-tierdesc').textContent = r.tier.desc;
@@ -556,6 +590,7 @@ const H = model.horizon;
       pill.className = `sx-pill ${vd.level === 'go' ? 'ok' : vd.level === 'prep' ? 'mid' : 'ko'}`;
       const box = $('r-vd'); box.dataset.level = vd.level;
       $('r-vlab').textContent = LV[vd.level]; $('r-vtitle').textContent = vd.title;
+      rainUpd(r, vd);
       tw('r-dip', r.dip ? money(r.dip[1]) : 'Aucun');
       tw('r-net', sMoney(r.mc.net.p50));
     } else if (r.breakEven) {
@@ -719,7 +754,7 @@ const H = model.horizon;
       ...r.parts.map((p: any) => `  ${p[0]} : ${money(p[1])}`),
       `Coût annuel : ${money(r.recurring)}`,
       `Coût total sur ${r.horizon} ans : ${money(r.total)}`,
-      `Délai : ${months(r.months[0])} à ${months(r.months[1])}`,
+      `Délai : ${V3 ? `${r.mc.months.p10} à ${r.mc.months.p90} mois` : `${months(r.months[0])} à ${months(r.months[1])}`}`,
       `Gains annuels mesurables : ${money(r.gainsTotal)}`,
       `Retour sur investissement : ${$('r-pay').textContent}`,
       ...(V3 ? [`Budget couvert 9 fois sur 10 : ${money(r.mc.budget.p90)}`, `Chances d’être rentabilisé en ${HZ} ans : ${pc(r.mc.pWithin)}`] : []),
@@ -1172,6 +1207,28 @@ const H = model.horizon;
 
 
   /* Version 3 : verdict, risque, marché, scénarios */
+  .sx-rain { display: flex; flex-direction: column; gap: 8px; }
+  .sx-rh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; }
+  .sx-rt { font-size: 12px; color: rgba(255,255,255,.45); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sx-vd .sx-vlab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sx-rcv { position: relative; margin-top: 20px; }
+  #r-rain { display: block; width: 100%; height: 130px; }
+  .sx-rmk { position: absolute; left: 0; top: -14px; bottom: 0; width: 0; border-left: 1.5px dashed rgba(255,255,255,.55); transition: transform .5s var(--ease); pointer-events: none; }
+  .sx-rmk i { position: absolute; top: -4px; left: 0; font-style: normal; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.85); white-space: nowrap; transition: transform .5s var(--ease); }
+  .sx-rax { display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.14); font-size: 12px; color: rgba(255,255,255,.45); font-variant-numeric: tabular-nums; }
+  .sx-rlg { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: rgba(255,255,255,.65); }
+  .sx-rlg > span { display: inline-flex; align-items: center; gap: 8px; }
+  .sx-rlg i { width: 8px; height: 8px; border-radius: 50%; } .sx-rlg i.ok { background: #5ee0a0; box-shadow: 0 0 8px #5ee0a0; } .sx-rlg i.ko { background: #ff6b5e; box-shadow: 0 0 8px #ff6b5e; }
+  .sx-rlg b { color: #fff; font-variant-numeric: tabular-nums; }
+  .sx-vd { position: relative; }
+  .sx-stamp { margin-left: auto; flex: none; transform: rotate(-8deg); padding: 6px 10px; border-radius: 8px; color: #5ee0a0; border: 2.5px solid currentColor; box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3.5px currentColor, 0 0 22px -4px currentColor; }
+  .sx-stamp:empty, .sx-stamp b:empty { display: none; }
+  .sx-stamp b { display: block; font-size: 12px; line-height: 1; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .sx-stamp.lv-prep { color: #ffb547; } .sx-stamp.lv-wait { color: #ff6b5e; }
+  .sx-stamp.is-hit { animation: sxstamp .45s cubic-bezier(.3,1.5,.5,1) both; }
+  @keyframes sxstamp { from { opacity: 0; transform: rotate(-15deg) scale(2.4); } 55% { opacity: 1; } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .sx-stamp.is-hit { animation: none; } }
+  @media (max-width: 420px) { #r-rain { height: 110px; } .sx-stamp b { font-size: 10.5px; } }
   .sx-vd { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin: -6px -6px 0; border-radius: 20px; background: rgba(255,255,255,.08); color: #fff; text-decoration: none !important; transition: background-color .3s; }
   .sx-vd:hover { background: rgba(255,255,255,.13); color: #fff; }
   .sx-vdot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 4px rgba(48,209,88,.18); }
