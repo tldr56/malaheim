@@ -75,14 +75,14 @@ const why = [
 ];
 
 const faq = [
-  { q: 'Que propose Malaheim ?', a: "Deux choses : des outils pour choisir le bon logiciel supply chain (guides, simulateurs, kits de consultation) et du conseil en transformation digitale, du diagnostic au déploiement." },
+  { q: 'Que propose Malaheim ?', a: "Deux services : des outils pour choisir le bon logiciel supply chain (guides, simulateurs, kits de consultation) et du conseil en transformation digitale, du diagnostic au déploiement." },
   { q: 'Quels kits de consultation proposez-vous ?', a: "Sept kits, un par famille de logiciels : WMS, TMS, ERP, S&OP et planification, automatisation et WCS, OMS, données et pilotage. Chacun contient un cahier des charges de 130 à 268 exigences, des scénarios de démonstration, une grille de dépouillement, une check-list contractuelle en 30 points et un plan de recette." },
-  { q: "Je ne sais pas de quel logiciel j'ai besoin. Par où commencer ?", a: "Cliquez en haut de cette page sur le problème qui vous ressemble le plus. Si plusieurs vous ressemblent, choisissez la dernière case : un appel gratuit de 30 minutes suffit pour trouver le premier chantier." },
-  { q: 'Malaheim peut-il accompagner mon entreprise ?', a: "Oui. L'offre est pensée pour les PME et ETI, et s'adapte aussi aux plus petites structures comme aux groupes, partout en France et à distance, en français ou en anglais. Vous ne payez que ce qui sert : le kit si vous avancez seul, la relecture pour un second avis, un expert à l'heure pour un besoin précis, ou une mission au forfait pour un projet complet." },
+  { q: "Je ne sais pas de quel logiciel j'ai besoin. Par où commencer ?", a: "Sélectionnez, en haut de cette page, la situation qui correspond le mieux à la vôtre. Si plusieurs vous concernent, choisissez la dernière proposition : un appel gratuit de 30 minutes suffit pour identifier le premier chantier." },
+  { q: 'Malaheim peut-il accompagner mon entreprise ?', a: "Oui. L'offre est pensée pour les PME et ETI, et s'adapte aussi aux plus petites structures comme aux groupes, partout en France et à distance, en français ou en anglais. Vous ne payez que ce qui vous est utile : le kit si vous avancez seul, la relecture pour un second avis, un expert à l'heure pour un besoin précis, ou une mission au forfait pour un projet complet." },
   { q: "Combien coûte l'accompagnement ?", a: `Le kit coûte ${SITE.kitPrice}. La relecture de votre cahier des charges coûte ${SITE.reviewPrice}, prix du kit déduit. Au-delà, les missions d'accompagnement (cadrage, consultation, recette) sont proposées au forfait, avec un devis écrit avant de commencer. Pour un besoin ponctuel, l'expert intervient à l'heure, ${SITE.hourlyFrom}.` },
   { q: 'Vos recommandations sont-elles indépendantes ?', a: "Oui. Aucun éditeur ne paie pour être cité ou recommandé, et aucune donnée n'est transmise à des éditeurs ou des intégrateurs." },
   { q: 'Les chiffres sont-ils fiables ?', a: "Ce sont des ordres de grandeur issus de sources publiées, citées sur chaque page. Ils servent à cadrer un budget, pas à remplacer un devis." },
-  { q: 'Que se passe-t-il si un kit ne correspond pas à mon besoin ?', a: "Vous le voyez avant d'acheter : chaque page kit détaille le contenu étape par étape, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
+  { q: 'Que se passe-t-il si un kit ne correspond pas à mon besoin ?', a: "Vous en consultez le contenu avant l'achat : chaque page kit détaille le contenu étape par étape, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
 ];
 const lags = ['', 'lag1', 'lag2', 'lag3', 'lag4', 'lag5'];
 const jsonLd = {
@@ -118,7 +118,7 @@ const jsonLd = {
       <div class="stage" id="orientation">
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
         <div class="tiles" role="group" aria-label="Votre problème">
-          <p class="tiles-k"><b>Quel est votre problème&#8239;?</b> Choisissez ce qui vous ressemble.</p>
+          <p class="tiles-k"><b>Quel est votre problème&#8239;?</b> Choisissez la situation qui vous correspond.</p>
           <div class="tiles-row">
           {pains.map((p, i) => (
             <button type="button" class="tile-btn rise" style={`animation-delay: ${0.7 + i * 0.07}s`} data-for={p.slug} aria-pressed="false" aria-controls="reponse">
@@ -197,8 +197,8 @@ const jsonLd = {
                   <a class="lbl-conf" href={`/simulateurs/${e.slug}/`}><span>Votre situation diffère ?</span><b>Configurer les {e.nset} réglages</b></a>
                   <a class="btn btn-gold ans-cta" data-k="book" href={bookHref} target="_blank" rel="noopener">Valider ce chiffrage en 30 min</a>
                   <p class="ans-more">Gratuit, en visio, sans engagement. {PERF.has(s.slug)
-                    ? <a href="/performance/#diagnostic">Ou le diagnostic de performance gratuit</a>
-                    : <a href={`/kits/${k.page}/`}>Ou avancez seul avec le kit, {SITE.kitPrice}</a>}</p>
+                    ? <a href="/performance/#diagnostic">Vous pouvez aussi commencer par le diagnostic de performance gratuit.</a>
+                    : <a href={`/kits/${k.page}/`}>Vous pouvez aussi avancer seul avec le kit à {SITE.kitPrice}.</a>}</p>
                 </div>
               );
             })}
@@ -224,7 +224,7 @@ const jsonLd = {
     <div class="wrap">
       <div class="sec-head">
         <h2 id="titre-simus" class="h2 sr-up">Sept simulateurs. Votre budget en deux minutes.</h2>
-        <p class="lead sr-up lag1" id="simus-lead">Rien n’est tiré au hasard : chaque simulateur se configure sur votre projet, vos volumes, votre existant, vos contraintes, et chaque hypothèse de calcul se modifie, source à l’appui. Essayez trois réglages ici.</p>
+        <p class="lead sr-up lag1" id="simus-lead">Chaque simulateur s’adapte à votre projet : volumes, système en place, contraintes. Chaque hypothèse de calcul est sourcée et modifiable. Essayez trois réglages ci-dessous.</p>
       </div>
       <div class="ms-pills sr-up" role="tablist" aria-label="Choisir un simulateur">
         {SIM_LIST.map((m, n) => <button type="button" role="tab" class={`ms-pill ${n === 0 ? 'is-on' : ''}`} data-sim={m.slug} aria-selected={n === 0 ? 'true' : 'false'}>{m.code}</button>)}
@@ -298,7 +298,7 @@ const jsonLd = {
     <div class="wrap">
       <div class="sec-head">
         <h2 id="titre-prix" class="h2 sr-up">Vous ne payez que ce dont vous avez besoin.</h2>
-        <p class="lead sr-up lag1">PME ou ETI, vous décidez d’abord, gratuitement, puis vous montez seulement la marche qui vous convient, à un prix connu d’avance.</p>
+        <p class="lead sr-up lag1">PME ou ETI, vous décidez d’abord gratuitement, puis vous choisissez le niveau d’accompagnement qui vous convient, à un prix connu d’avance.</p>
       </div>
       <a class="decide sr-up" href="/simulateurs/">
         <span class="decide-k">D’abord, décider</span>
@@ -310,7 +310,7 @@ const jsonLd = {
           <span class="step-k">Avancer seul</span>
           <span class="step-p">{SITE.kitPrice}</span>
           <h3 class="step-t">Le kit de consultation</h3>
-          <p>Cahier des charges rédigé, priorités pré-remplies, scénarios, grille de notation, contrat, recette.</p>
+          <p>Cahier des charges rédigé, priorités préremplies, scénarios, grille de notation, contrat, recette.</p>
           <span class="step-go">Voir les kits</span>
         </a>
         <a class="step sr-up lag1" href="/accompagnement/">
@@ -523,7 +523,7 @@ const jsonLd = {
       $i('ms-mkt').textContent = `9 fois sur 10 : ${money(mc.budget.p90)}`;
       const lab = $i('ms-mkt'); const lw = lab.offsetWidth; const W = rainV.width();
       lab.style.transform = `translateX(${x90 + 8 + lw > W ? -lw - 8 : 8}px)`;
-      $i('ms-time').textContent = `${mc.n.toLocaleString('fr-FR')} scénarios recalculés en ${ms < 1 ? 'moins de 1' : Math.round(ms)} ms, dans votre navigateur`;
+      $i('ms-time').textContent = `${mc.n.toLocaleString('fr-FR')} scénarios recalculés en ${ms < 1 ? 'moins de 1' : Math.round(ms)} ms dans votre navigateur`;
       const cols = ['#2448f5', '#6f8bff', '#a9b8ff', '#d7defd', '#8e8e93', '#48484a', '#c7c7cc'];
       const parts = r.parts.filter((p: any) => p[1] > 0);
       $i('ms-bar').innerHTML = parts.map((p: any, n: number) => `<span title="${p[0]}" style="width:${((p[1] / r.initial) * 100).toFixed(2)}%;background:${cols[n % cols.length]}"></span>`).join('');

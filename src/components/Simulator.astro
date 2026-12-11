@@ -107,7 +107,7 @@ const H = model.horizon;
           <span class="sx-tk">Risque de dépassement</span>
           <b class="sx-tv">{EX.over} %</b>
           <svg class="sx-tsvg" viewBox={`0 0 ${EX.W} ${EX.Hh}`} preserveAspectRatio="none" aria-hidden="true">{EX.hist.map((h, k) => <rect x={h.x} y={EX.Hh - h.h} width={EX.W / EX.hist.length - 1} height={h.h} rx="1" class={h.over ? 'ov' : ''} style={`--k: ${k}`} />)}</svg>
-          <span class="sx-ts">Des 1&#8239;000 tirages dépassent le budget central. Pour être couvert 9 fois sur 10 : {EX.p90}</span>
+          <span class="sx-ts">des 1&#8239;000 tirages dépassent le chiffrage de base. Budget couvert 9 fois sur 10 : {EX.p90}</span>
         </a>
         <a class="sx-tile" style="--i: 3" href="#estimation">
           <span class="sx-tk">Retour sur investissement</span>
@@ -127,10 +127,10 @@ const H = model.horizon;
           <span class="sx-tk">Coût de l’attente</span>
           <b class="sx-tv">{EX.wait}</b>
           <span class="sx-twait" aria-hidden="true">{EX.waitBars.map((v, k) => <i style={`height: ${Math.round(v * 100)}%; --k: ${k}`}></i>)}</span>
-          <span class="sx-ts">Perdus chaque mois de report, {EX.waitYear} sur un an</span>
+          <span class="sx-ts">de gains perdus par mois de report, soit {EX.waitYear} sur un an</span>
         </a>
       </div>
-      <p class="sx-show-f">Également inclus : les {EX.factor ? '7 facteurs qui font bouger la rentabilité' : 'facteurs clés'}, le comparateur de scénarios, les points de vigilance et le dossier de décision de 10 pages.</p>
+      <p class="sx-show-f">Également inclus : les {EX.factor ? '7 facteurs qui influencent la rentabilité' : 'facteurs clés'}, le comparateur de scénarios, les points de vigilance et le dossier de décision de 10 pages.</p>
     </section>
   )}
 
@@ -199,7 +199,7 @@ const H = model.horizon;
       </div>
       {v3 && (
         <div class="sx-rain">
-          <div class="sx-rh"><span class="sx-rk">Vos 1&#8239;000 scénarios, un point chacun</span><span class="sx-rt" id="r-rt"></span></div>
+          <div class="sx-rh"><span class="sx-rk">Vos 1&#8239;000 scénarios, un point par scénario</span><span class="sx-rt" id="r-rt"></span></div>
           <div class="sx-rcv"><canvas id="r-rain" role="img" aria-label="Les 1 000 scénarios simulés rangés par budget : en vert ceux qui sont rentabilisés, en rouge ceux qui ne le sont pas"></canvas><span class="sx-rmk" id="r-rmk" aria-hidden="true"><i id="r-rmkt"></i></span></div>
           <div class="sx-rax" aria-hidden="true"><span id="r-ra0"></span><span id="r-ra1"></span></div>
           <p class="sx-rlg"><span><i class="ok"></i><span><b id="r-rok"></b> rentabilisés en {H} ans</span></span><span><i class="ko"></i><span><b id="r-rko"></b> non rentabilisés</span></span></p>
@@ -215,7 +215,7 @@ const H = model.horizon;
           <li>Le budget poste par poste et le coût total sur {H} ans</li>
           <li>Le verdict détaillé et le coût de chaque mois d’attente</li>
           <li>Le risque chiffré sur 1 000 simulations</li>
-          <li>Les facteurs qui font bouger votre rentabilité</li>
+          <li>Les facteurs qui influencent votre rentabilité</li>
           <li>Votre position face au marché, sources à l’appui</li>
           <li>Le comparateur de scénarios</li>
           <li>Le rapport PDF et le lien partageable</li>
@@ -228,12 +228,12 @@ const H = model.horizon;
           </div>
           <div class="sx-hp" aria-hidden="true"><label for="g-web">Site web</label><input id="g-web" name="website" tabindex="-1" autocomplete="off" /></div>
           <ul class="sx-gtrust">
-            <li>Ni nom d’entreprise ni téléphone demandés</li>
+            <li>Ni nom d’entreprise ni numéro de téléphone ne sont demandés</li>
             <li>Vos réponses restent privées, jamais transmises aux éditeurs</li>
             <li>Aucun mot de passe : un code à 6 chiffres envoyé par e-mail</li>
           </ul>
           <label class="sx-gopt"><input id="g-optin" type="checkbox" /><span>Recevoir les nouveaux guides et simulateurs, une à deux fois par mois</span></label>
-          <p class="sx-gn">Adresse professionnelle conseillée, sans obligation. Vos données ne sont ni vendues ni cédées ; nous pouvons vous écrire au sujet de votre simulation, un mot suffit pour l’arrêter. <a href="/confidentialite/">Confidentialité</a></p>
+          <p class="sx-gn">Adresse professionnelle conseillée, sans obligation. Vos données ne sont ni vendues ni cédées ; nous pouvons vous écrire au sujet de votre simulation, un simple message suffit pour y mettre fin. <a href="/confidentialite/">Confidentialité</a></p>
           <p class="sx-gmsg" id="gate-msg" role="status"></p>
         </form>
         <form id="gate-code" class="sx-gf sx-gf1" data-pane="code" novalidate hidden>
@@ -289,7 +289,7 @@ const H = model.horizon;
 
   {v3 && (
     <section class="wrap sx-vsec" id="verdict" aria-labelledby="t-verdict">
-      <p class="sx-lk"><span class="sx-lkt">Un chiffre en clair ici. Tout le reste s’affiche avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
+      <p class="sx-lk"><span class="sx-lkt">Un seul chiffre est affiché ici. Les autres apparaissent avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
       <div class="sx-vgrid">
         <div class="sx-vcard sr-up" id="v-card">
           <span class="sx-vbadge" id="v-badge"><i aria-hidden="true"></i><span id="v-blab"></span></span>
@@ -321,8 +321,8 @@ const H = model.horizon;
             <li><b>Les 10 questions à poser aux éditeurs</b><span>Celles qui font tomber les offres trop belles</span></li>
             <li><b>Le modèle de calcul Excel</b><span>À compléter avec les offres reçues, tout se recalcule</span></li>
           </ul>
-          <div class="sx-dbuy"><span class="sx-dprice">{SITE.creditPrice}</span><span class="sx-dnote">Le prix d’un quart d’heure de consultant,<br />pour plusieurs jours de travail. Déduits du kit.</span></div>
-          <p class="sx-dguar"><span aria-hidden="true"></span>Voyez avant d’acheter : l’exemple complet est en accès libre. Accès immédiat, PDF et Excel.</p>
+          <div class="sx-dbuy"><span class="sx-dprice">{SITE.creditPrice}</span><span class="sx-dnote">Le prix d’un quart d’heure de consultant,<br />pour plusieurs jours de travail. Montant déduit du kit.</span></div>
+          <p class="sx-dguar"><span aria-hidden="true"></span>Consultez avant d’acheter l’exemple complet, en accès libre. Accès immédiat, PDF et Excel.</p>
           <p class="sx-doffers">Pack de 5 simulations avec dossiers : {SITE.packPrice}. Pass Pro, illimité et à votre logo : {SITE.proPrice}, tarif individuel (entreprises : <a href={SITE.teamContact}>nous contacter</a>). <a href="/compte/">Voir les formules</a></p>
           <div class="sx-dact">
             <button type="button" class="sx-dbtn" id="dos-buy">Recevoir mon dossier</button>
@@ -348,7 +348,7 @@ const H = model.horizon;
       <div class="wrap">
         <h2 id="t-risk" class="sx-h2 sr-up">Le risque, chiffré</h2>
         <p class="sx-sub sr-up">Votre projet rejoué 1 000 fois, avec les dépassements, les retards et les écarts de gains observés sur le marché.</p>
-        <p class="sx-lk"><span class="sx-lkt">Un chiffre en clair ici. Tout le reste s’affiche avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
+        <p class="sx-lk"><span class="sx-lkt">Un seul chiffre est affiché ici. Les autres apparaissent avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
         <div class="sx-stats sr-up">
           <div class="sx-stat"><span class="sx-sk">Budget le plus probable</span><span class="sx-sv" id="s-p50"></span><span class="sx-ss" id="s-p50s"></span></div>
           <div class="sx-stat"><span class="sx-sk">Risque de dépasser le scénario central</span><span class="sx-sv" id="s-over"></span><span class="sx-ss">Part des simulations au-dessus</span></div>
@@ -363,7 +363,7 @@ const H = model.horizon;
             <table class="sx-rtab" id="g-rtab"></table>
           </figure>
           <figure class="sx-panel sr-up lag1">
-            <figcaption><strong>Ce qui fait bouger votre valeur nette sur {H} ans</strong><span>Chaque facteur varie seul, les autres restent au scénario central.</span></figcaption>
+            <figcaption><strong>Les facteurs qui influencent votre valeur nette sur {H} ans</strong><span>Chaque facteur varie seul, les autres restent au scénario central.</span></figcaption>
             <div id="g-tornado" class="sx-tor"></div>
             <p class="sx-glegend"><span class="li"><span class="k k-down"></span>Effet défavorable</span><span class="li"><span class="k k-up"></span>Effet favorable</span></p>
           </figure>
@@ -373,8 +373,8 @@ const H = model.horizon;
 
     <section class="wrap sx-mkt" id="marche" aria-labelledby="t-mkt">
       <h2 id="t-mkt" class="sx-h2 sr-up">Votre projet face au marché</h2>
-      <p class="sx-sub sr-up">Vos chiffres placés sur les fourchettes publiées par les études internationales. Le point noir, c’est vous.</p>
-      <p class="sx-lk"><span class="sx-lkt">Un chiffre en clair ici. Tout le reste s’affiche avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
+      <p class="sx-sub sr-up">Vos chiffres placés sur les fourchettes publiées par les études internationales. Le point noir représente votre entreprise.</p>
+      <p class="sx-lk"><span class="sx-lkt">Un seul chiffre est affiché ici. Les autres apparaissent avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
       <div id="g-bench" class="sx-bench sr-up"></div>
     </section>
 
@@ -382,7 +382,7 @@ const H = model.horizon;
       <div class="wrap">
         <h2 id="t-cmp" class="sx-h2 sr-up">Comparer les scénarios</h2>
         <p class="sx-sub sr-up">Les alternatives les plus proches, calculées avec vos réponses. Modifiez vos réponses puis gardez jusqu’à deux scénarios pour les mettre côte à côte.</p>
-        <p class="sx-lk"><span class="sx-lkt">Un chiffre en clair ici. Tout le reste s’affiche avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
+        <p class="sx-lk"><span class="sx-lkt">Un seul chiffre est affiché ici. Les autres apparaissent avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
         <div class="sx-scroll sx-cscroll sr-up"><table id="g-cmp"></table></div>
       </div>
     </section>
@@ -390,7 +390,7 @@ const H = model.horizon;
 
   <section class="wrap sx-watch" id="vigilance" aria-labelledby="t-watch">
     <h2 id="t-watch" class="sx-h2 sr-up">Points de vigilance pour votre profil</h2>
-    <p class="sx-lk"><span class="sx-lkt">Un chiffre en clair ici. Tout le reste s’affiche avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
+    <p class="sx-lk"><span class="sx-lkt">Un seul chiffre est affiché ici. Les autres apparaissent avec votre simulation offerte.</span><button type="button" class="sx-lkb">Débloquer gratuitement</button></p>
     <ol id="r-watch" class="sx-wlist"></ol>
   </section>
 
@@ -413,7 +413,7 @@ const H = model.horizon;
         <a class="sx-card sr-up lag2" id="r-book" href={bookHref}>
           <span class="sx-ck">Gratuit</span>
           <h3>30 minutes avec un expert</h3>
-          <p id="r-book-p">Pour challenger cette estimation sur vos chiffres réels et identifier le premier chantier.</p>
+          <p id="r-book-p">Pour confronter cette estimation à vos chiffres réels et identifier le premier chantier.</p>
           <span class="sx-go">Réserver l’appel</span>
           <span class="sx-sure">En visio, sans engagement</span>
         </a>
@@ -587,7 +587,7 @@ const H = model.horizon;
     $('r-tier').textContent = r.tier.name;
     $('r-tierdesc').textContent = r.tier.desc;
     tw('r-budget', `${money(r.low)} à ${money(r.high)}`);
-    { const bp = document.getElementById('r-book-p'); if (bp) bp.textContent = `Pour challenger ce budget de ${money(r.low)} à ${money(r.high)} sur vos chiffres réels, et savoir par où commencer.`;
+    { const bp = document.getElementById('r-book-p'); if (bp) bp.textContent = `Pour confronter ce budget de ${money(r.low)} à ${money(r.high)} à vos chiffres réels, et savoir par où commencer.`;
       const bk = document.getElementById('r-book') as HTMLAnchorElement | null; const base = bk?.dataset.base || bk?.getAttribute('href') || '';
       const qk = document.getElementById('r-quick') as HTMLAnchorElement | null;
       if (qk) { try { const qb = qk.dataset.base || ''; if (/cal\.com\//.test(qb)) { const u = new URL(qb); u.searchParams.set('notes', `Simulateur ${model.code} : budget ${money(r.low)} à ${money(r.high)}.`); qk.href = u.toString(); } } catch { /* lien inchangé */ } }
@@ -876,7 +876,7 @@ const H = model.horizon;
     gate.querySelectorAll<HTMLElement>('[data-pane]').forEach((el) => { el.hidden = el.dataset.pane !== name; });
     $('gate-list').hidden = name === 'code';
     $('lockbar-go').textContent = name === 'pay' ? 'Voir les formules' : 'Créer mon compte gratuit';
-    root.querySelectorAll<HTMLElement>('.sx-lkt').forEach((el) => { el.textContent = name === 'pay' ? 'Un chiffre en clair ici. Tout le reste s’affiche avec une simulation complète et son dossier.' : 'Un chiffre en clair ici. Tout le reste s’affiche avec votre simulation offerte.'; });
+    root.querySelectorAll<HTMLElement>('.sx-lkt').forEach((el) => { el.textContent = name === 'pay' ? 'Un seul chiffre est affiché ici. Les autres apparaissent avec une simulation complète et son dossier.' : 'Un seul chiffre est affiché ici. Les autres apparaissent avec votre simulation offerte.'; });
     root.querySelectorAll<HTMLElement>('.sx-lkb').forEach((el) => { el.textContent = name === 'pay' ? 'Voir les formules' : 'Débloquer gratuitement'; });
   };
   gate.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('[data-go]') as HTMLElement | null; if (b) pane(b.dataset.go!); });

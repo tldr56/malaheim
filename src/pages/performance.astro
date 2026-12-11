@@ -291,7 +291,7 @@ const path = [
           <div class="wf" id="rs-wf"></div>
         </div>
         <div class="rs-card">
-          <div class="rs-ch"><h3>Ce qui fait bouger le chiffre</h3><span>Une hypothèse à la fois, du bas au haut de sa fourchette</span></div>
+          <div class="rs-ch"><h3>Les hypothèses qui influencent le chiffre</h3><span>Une hypothèse à la fois, du bas au haut de sa fourchette</span></div>
           <div class="tn" id="rs-tn"></div>
         </div>
       </div>
@@ -354,7 +354,7 @@ const path = [
               </label>
             ))}
           </div>
-          <p class="rk-note">Chiffre d’affaires, marge et stock viennent du diagnostic ci-dessus : <a href="#diagnostic">les modifier</a>.</p>
+          <p class="rk-note">Le chiffre d’affaires, la marge et le stock proviennent du diagnostic ci-dessus. <a href="#diagnostic">Modifier ces valeurs</a>.</p>
         </div>
 
         <div class="rk-out" aria-live="polite">
@@ -396,7 +396,7 @@ const path = [
           <p class="rk-pn" id="rk-pn"></p>
         </div>
         <div class="rk-card">
-          <div class="rk-ch"><h3>Ce qui fait bouger le coût</h3><span>Un paramètre à la fois, du bas au haut de sa fourchette</span></div>
+          <div class="rk-ch"><h3>Les facteurs qui pèsent sur le coût</h3><span>Un paramètre à la fois, du bas au haut de sa fourchette</span></div>
           <div class="tn tn-l" id="rk-tn"></div>
         </div>
       </div>
@@ -548,7 +548,7 @@ const path = [
           <div class="fx fx-col">
             <span><b>Stock de sécurité</b> = z × σ × √(délai + période)</span>
             <span><b>Heures machine</b> = volume ÷ TRS</span>
-            <span><b>Préparation</b> ≈ 55 % de l’entrepôt, dont 50 % de marche</span>
+            <span><b>Préparation</b> ≈ 55 % du coût d’entrepôt, dont 50 % de déplacement</span>
           </div>
           <p>Chaque gain part de vos montants et passe par un mécanisme publié. Il n’est appliqué qu’à proportion de l’écart mesuré sur la question qui le concerne : un levier déjà piloté ne rapporte rien.</p>
         </article>
@@ -556,7 +556,7 @@ const path = [
           <span class="mt-n">3</span>
           <h3>1 000 scénarios</h3>
           <div class="mc" aria-hidden="true">{MC.map((d) => <i style={`--k:${d[2]};--x:${d[0]};--y:${d[1]}`}></i>)}</div>
-          <p>Chaque hypothèse est tirée au hasard dans sa fourchette, 1 000 fois. On ne retient pas un chiffre magique mais une distribution : le P10 prudent, le P50 médian, le P90 favorable.</p>
+          <p>Chaque hypothèse est tirée au hasard dans sa fourchette, 1 000 fois. Le résultat n’est pas un chiffre unique mais une distribution : le P10 prudent, le P50 médian, le P90 favorable.</p>
         </article>
       </div>
       <div class="mt-table sr-up">
@@ -741,7 +741,7 @@ const path = [
     ctas();
   }
   function tnRender(el: HTMLElement, rows: any[], mid: number) {
-    if (!rows.length) { el.innerHTML = '<p class="tn-0">Aucune hypothèse ne fait bouger ce chiffre.</p>'; return; }
+    if (!rows.length) { el.innerHTML = '<p class="tn-0">Aucune hypothèse n’influence ce chiffre.</p>'; return; }
     const lo = Math.min(...rows.map((r) => r.lo), mid), hi = Math.max(...rows.map((r) => r.hi), mid); const span = hi - lo || 1;
     const X = (v: number) => ((v - lo) / span) * 100;
     el.innerHTML = rows.map((r, i) => `<div class="tn-r" style="--i:${i}"><span class="tn-k"><span>${r.t}</span><em>${money(r.lo)} à ${money(r.hi)}</em></span><span class="tn-t"><i class="tn-mid" style="left:${X(mid).toFixed(2)}%"></i><i class="tn-b tn-lo" style="left:${X(r.lo).toFixed(2)}%;width:${Math.max(0.4, X(mid) - X(r.lo)).toFixed(2)}%"></i><i class="tn-b tn-hi" style="left:${X(mid).toFixed(2)}%;width:${Math.max(0.4, X(r.hi) - X(mid)).toFixed(2)}%"></i></span></div>`).join('')
@@ -790,10 +790,12 @@ const path = [
     let dec = `<b>Pour ne manquer de rien : ${num(Math.ceil(s.needWeeks * 2) / 2, 1)} semaines de stock stratégique</b>, soit ${money(s.needWeeks * s.D)} immobilisés.`;
     if (s.needWeeks <= 0) dec = '<b>Votre stock couvre cet événement.</b> Le risque porte sur le surcoût de transport, pas sur la rupture.';
     if (rk.buffer > 0) {
-      dec += ` Vos ${rk.buffer} semaines testées coûtent ${money(s.bufHold)} par an et évitent ${money(s.avoided)} si l’événement survient.`;
-      dec += s.avoided <= 0 ? ' <span class="ko">Elles n’évitent rien ici : réduisez-les.</span>' : s.breakEven >= 1 ? ' <span class="ko">Même si l’événement arrivait chaque année, ce stock coûterait plus qu’il n’évite.</span>' : ` <span class="ok">Rentable si l’événement a plus de ${pct(s.breakEven, 0)} de chances de survenir dans l’année.</span>`;
+      dec += s.avoided <= 0
+        ? ` Vos ${rk.buffer} semaines testées coûtent ${money(s.bufHold)} par an sans réduire le coût de cet événement.`
+        : ` Vos ${rk.buffer} semaines testées coûtent ${money(s.bufHold)} par an et évitent ${money(s.avoided)} si l’événement survient.`;
+      dec += s.avoided <= 0 ? ' <span class="ko">Ce stock peut être réduit.</span>' : s.breakEven >= 1 ? ' <span class="ko">Même si l’événement arrivait chaque année, ce stock coûterait plus qu’il n’évite.</span>' : ` <span class="ok">Rentable si l’événement a plus de ${pct(s.breakEven, 0)} de chances de survenir dans l’année.</span>`;
     }
-    if (s.transitCash > 0) dec += ` Pendant l’événement, ${money(s.transitCash)} de marchandise payée restent en plus sur l’eau.`;
+    if (s.transitCash > 0) dec += ` Pendant l’événement, ${money(s.transitCash)} de marchandises déjà payées restent immobilisées en mer.`;
     $('#rk-dec')!.innerHTML = dec;
     chart(s, anim);
     protChart(protection(P, rk, h), anim);

@@ -351,7 +351,7 @@ export const KITS = [
         ['ART-07', 'Gérer ADR, fiches de données de sécurité, origine, éco-contribution', 'S', 'SP'],
         ['ART-05', 'Échanger les fiches produits par le réseau GS1', 'O', 'FE'],
       ],
-      tip: "Les données logistiques sont celles que personne ne possède et que tout le monde utilise. Nommez-leur un propriétaire et mesurez-les sur les articles qui font 80 % des volumes.",
+      tip: "Les données logistiques sont celles que personne ne possède et que tout le monde utilise. Désignez pour chacune un propriétaire et mesurez-les sur les articles qui font 80 % des volumes.",
     },
   },
 ];

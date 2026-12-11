@@ -792,9 +792,9 @@ const sop = {
 // ---------------------------------------------------------------- Données (modèle version 3)
 const data = {
   slug: 'donnees', code: 'DATA', sw: 'donnees-pilotage', name: 'Données et pilotage', version: 3,
-  title: 'Combien coûte un projet de données, et combien coûtent vos données fausses ?',
+  title: 'Combien coûte un projet de données, et combien vous coûtent des données non fiables ?',
   lead: `Choisissez votre projet et décrivez vos données en deux minutes. ${LEAD3}`,
-  card: 'Budget, risque et coût des données fausses', horizon: 5, ramp: 4, tail: [0.05, 0.08, 0.15, 0.17],
+  card: 'Budget, risque et coût des données non fiables', horizon: 5, ramp: 4, tail: [0.05, 0.08, 0.15, 0.17],
   fields: [
     { group: 'Votre projet', id: 'type', label: 'Projet', type: 'seg', value: 0, options: ['Fiabiliser les données articles', 'Tableaux de bord partagés', 'Référentiel de données (MDM ou PIM)', 'Tour de contrôle'] },
     { group: 'Vos données', id: 'records', label: 'Fiches articles actives', type: 'range', min: 500, max: 500000, step: 500, value: 10000, unit: 'fiches', log: true },
@@ -847,7 +847,7 @@ const data = {
     if (i.sources > 8) watch.push('Plus de 8 systèmes sources : une plateforme d’intégration ou un référentiel devient indispensable.');
     if (t === 3) watch.push('Tour de contrôle : définissez d’abord 5 à 10 indicateurs, leurs définitions et leurs responsables.');
     if (t === 0) watch.push('Limitez le périmètre aux articles actifs des douze derniers mois et corrigez à la source, jamais dans un fichier à côté.');
-    watch.push('Mesurez la qualité avant et après : la plupart des entreprises ne le font pas, et ne savent donc pas ce que leurs données fausses leur coûtent.');
+    watch.push('Mesurez la qualité avant et après : la plupart des entreprises ne le font pas, et ne savent donc pas ce que leurs données non fiables leur coûtent.');
     return { tier: T, tierIndex: t, parts, recurring, months: [m, m * 1.4], gains, watch, recurringNote: note, kpi: ['Fiches probablement à corriger', `${Math.round(bad).toLocaleString('fr-FR')} fiches`, `Sur ${i.records.toLocaleString('fr-FR')} fiches actives`] };
   },
   verdictHook(i) {
@@ -894,7 +894,7 @@ const data = {
     ['Grands éditeurs de données de référence', 'Hors périmètre du modèle', '200 000 $ à plus de 2 millions par contrat', 'ERP Research', 'https://erpresearch.com/erp-add-ons/mdm/informatica-mdm/pricing'],
     ['Mise en œuvre d’un référentiel', '1,8 fois la licence plus les sources', '1,5 à 3 fois la licence', 'Monetizely', 'https://www.getmonetizely.com/articles/procurement-guide-how-master-data-management-mdm-platforms-are-priced-for-enterprises'],
     ['Données de base en erreur', '15, 35 ou 60 % selon la qualité déclarée', '15 à 30 % des données de base', 'CPCON Group', 'https://cpcongroup.com/insights/article/warehouse-management-system-cost-guide/'],
-    ['Coût des données fausses', 'Contexte', '12,9 M$ par an en moyenne pour une grande organisation', 'Gartner', 'https://www.gartner.com/en/data-analytics/topics/data-quality'],
+    ['Coût des données non fiables', 'Contexte', '12,9 M$ par an en moyenne pour une grande organisation', 'Gartner', 'https://www.gartner.com/en/data-analytics/topics/data-quality'],
     ['Temps perdu et incidents', '1 h par semaine et par utilisateur, 100 € par incident', 'Hypothèses prudentes, modifiables', 'Retours de projets', ''],
     ...SRC_TAIL,
   ],

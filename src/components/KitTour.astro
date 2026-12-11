@@ -48,7 +48,7 @@ const isWcs = code === 'WCS';
 const p = (k: string) => parts.find((x) => x.k === k) || parts[0];
 
 const steps = [
-  { n: '01', t: 'Décrire votre besoin', kit: `Parties 1 à 4 : ${reqs} exigences déjà rédigées, priorités pré-remplies`, trap: 'Chaque éditeur chiffre un projet différent, et les avenants arrivent après la signature.' },
+  { n: '01', t: 'Décrire votre besoin', kit: `Parties 1 à 4 : ${reqs} exigences déjà rédigées, priorités préremplies`, trap: 'Chaque éditeur chiffre un projet différent, et les avenants arrivent après la signature.' },
   { n: '02', t: 'Imposer le format de réponse', kit: `Partie 5 : ${p('Partie 5').t.toLowerCase()}`, trap: 'Des offres impossibles à comparer, et des coûts qui apparaissent en année 3.' },
   { n: '03', t: isWcs ? 'Faire soutenir et visiter' : 'Faire démontrer', kit: `Annexe B : ${p('Annexe B').t.charAt(0).toLowerCase() + p('Annexe B').t.slice(1)}`, trap: isWcs ? 'Croire les cadences d’une plaquette, sans les avoir vues tourner chez un client.' : 'Une démonstration commerciale sur des données parfaites, qui ne prouve rien.' },
   { n: '04', t: 'Noter et comparer', kit: `Annexe C : ${p('Annexe C').t.charAt(0).toLowerCase() + p('Annexe C').t.slice(1)}`, trap: 'Choisir au feeling, ou le moins cher, qui deviendra le plus cher.' },
@@ -86,7 +86,7 @@ const vs = [
   [isWcs ? 'Soutenances et visites' : 'Démonstrations', 'Choisies par le fournisseur', isWcs ? 'Vos questions, chez un vrai client' : `${demos} scénarios imposés, sur vos données`],
   ['Décider', 'Un débat d’opinions', 'Une note pondérée et des règles écrites'],
   ['Contrat', 'Celui du fournisseur', '30 points vérifiés un par un'],
-  [isWcs ? 'Réception' : 'Recette', 'Les cas qui marchent', `${tests} ${isWcs ? 'essais' : 'cas'}, dont ${exceptions} d’exception`],
+  [isWcs ? 'Réception' : 'Recette', 'Les cas qui fonctionnent', `${tests} ${isWcs ? 'essais' : 'cas'}, dont ${exceptions} d’exception`],
   ['Coût', 'Des jours de conseil', `${SITE.kitPrice}, moins de deux heures d’expert`],
 ];
 ---
@@ -183,7 +183,7 @@ const vs = [
     </div>
     <div class="kt-pg">
       <div class="kt-forget sr-up">
-        <h3>Ce qu’on oublie, même avec de l’expérience</h3>
+        <h3>Ce que l’on oublie souvent, même avec de l’expérience</h3>
         <ul>{forget.map((f) => <li>{f}</li>)}</ul>
       </div>
       <div class="kt-vs sr-up lag1">
