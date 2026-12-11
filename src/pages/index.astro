@@ -25,13 +25,13 @@ const bars = (ref: string) => {
 };
 
 const short: Record<string, string> = {
-  wms: "Mon stock est faux et les erreurs de préparation s'accumulent",
-  tms: 'Mes coûts de transport dérapent',
-  erp: 'Mes outils de gestion ne se parlent plus',
-  'automatisation-wcs': 'Mon entrepôt sature et je manque de bras',
+  wms: "Mon stock n'est pas fiable et les erreurs de préparation se multiplient",
+  tms: 'Mes coûts de transport augmentent sans que je les maîtrise',
+  erp: 'Mes outils de gestion ne communiquent pas entre eux',
+  'automatisation-wcs': 'Mon entrepôt est saturé et je manque de main-d’œuvre',
   oms: 'Je vends sur plusieurs canaux et je ne suis pas en mesure de garantir les délais',
-  'sop-planification': "J'ai des ruptures et des surstocks en même temps",
-  'donnees-pilotage': 'Mes données sont fausses, chacun a ses propres chiffres',
+  'sop-planification': 'Je subis à la fois des ruptures et des surstocks',
+  'donnees-pilotage': 'Mes données ne sont pas fiables et chaque service a ses propres chiffres',
 };
 const PERF = new Set(['sop-planification', 'donnees-pilotage']);
 const pains = [...SOFTWARE.map((s) => ({ slug: s.slug, code: s.code, t: short[s.slug] })), { slug: 'autre', code: '?', t: "J'ai plusieurs problèmes, ou je ne sais pas par où commencer" }];
@@ -82,7 +82,7 @@ const faq = [
   { q: "Combien coûte l'accompagnement ?", a: `Le kit coûte ${SITE.kitPrice}. La relecture de votre cahier des charges coûte ${SITE.reviewPrice}, prix du kit déduit. Au-delà, les missions d'accompagnement (cadrage, consultation, recette) sont proposées au forfait, avec un devis écrit avant de commencer. Pour un besoin ponctuel, l'expert intervient à l'heure, ${SITE.hourlyFrom}.` },
   { q: 'Vos recommandations sont-elles indépendantes ?', a: "Oui. Aucun éditeur ne paie pour être cité ou recommandé, et aucune donnée n'est transmise à des éditeurs ou des intégrateurs." },
   { q: 'Les chiffres sont-ils fiables ?', a: "Ce sont des ordres de grandeur issus de sources publiées, citées sur chaque page. Ils servent à cadrer un budget, pas à remplacer un devis." },
-  { q: 'Et si un kit ne me convient pas ?', a: "Vous le voyez avant d'acheter : chaque page kit détaille le contenu étape par étape, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
+  { q: 'Que se passe-t-il si un kit ne correspond pas à mon besoin ?', a: "Vous le voyez avant d'acheter : chaque page kit détaille le contenu étape par étape, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
 ];
 const lags = ['', 'lag1', 'lag2', 'lag3', 'lag4', 'lag5'];
 const jsonLd = {
@@ -194,7 +194,7 @@ const jsonLd = {
                     <div class="af-wait"><dt>Chaque mois d’attente<small>gains nets perdus</small></dt><dd data-k="wait" data-roll>{e.wait}</dd></div>
                   </dl>
                   <p class="lbl-time"><i aria-hidden="true"></i><span data-k="time" data-prof={e.prof}>Calcul complet, profil type : {e.prof}.</span></p>
-                  <a class="lbl-conf" href={`/simulateurs/${e.slug}/`}><span>Pas votre cas ?</span><b>Configurer les {e.nset} réglages</b></a>
+                  <a class="lbl-conf" href={`/simulateurs/${e.slug}/`}><span>Votre situation diffère ?</span><b>Configurer les {e.nset} réglages</b></a>
                   <a class="btn btn-gold ans-cta" data-k="book" href={bookHref} target="_blank" rel="noopener">Valider ce chiffrage en 30 min</a>
                   <p class="ans-more">Gratuit, en visio, sans engagement. {PERF.has(s.slug)
                     ? <a href="/performance/#diagnostic">Ou le diagnostic de performance gratuit</a>
@@ -346,7 +346,7 @@ const jsonLd = {
   <section class="section" aria-labelledby="titre-outils">
     <div class="wrap">
       <div class="sec-head">
-        <h2 id="titre-outils" class="h2 sr-up">De quoi décider seul. Ou presque.</h2>
+        <h2 id="titre-outils" class="h2 sr-up">Tout pour décider en autonomie.</h2>
       </div>
       <div class="bento">
         <a class="card card-lift b-kit sr-up" href="/kits/">
@@ -818,7 +818,7 @@ const jsonLd = {
   .lbl-time { margin: -2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; line-height: 1.35; color: var(--dim); }
   .lbl-time i { width: 6px; height: 6px; border-radius: 50%; background: #30d158; flex: none; }
   .lbl-time a { font-weight: 600; }
-  .lbl-conf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px; padding: 9px 12px; border-radius: 10px; background: var(--pearl); text-decoration: none !important; font-size: 12.5px; color: var(--muted) !important; transition: background-color .3s; }
+  .lbl-conf { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin-top: -4px; padding: 9px 12px; border-radius: 10px; background: var(--pearl); text-decoration: none !important; font-size: 12.5px; color: var(--muted) !important; transition: background-color .3s; }
   .lbl-conf b { color: var(--cobalt); font-size: 13px; white-space: nowrap; }
   .lbl-conf:hover { background: #e9edff; }
   .answer .ans-facts { display: block; margin: -2px 0 0; border-top: 1px solid var(--ink); }

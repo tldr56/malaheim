@@ -45,19 +45,19 @@ export const SOFTWARE = [
   },
   {
     slug: 'tms', code: 'TMS', name: 'Gestion du transport', long: 'TMS, logiciel de gestion du transport',
-    problem: 'Mes coûts de transport dérapent et l’affrètement se gère au téléphone',
+    problem: 'Mes coûts de transport augmentent et l’affrètement se gère encore au téléphone',
     does: 'Choisit les transporteurs, planifie, suit les expéditions et contrôle la facturation transport',
     budget: 'De 1 000 € à plus de 250 k€ par an', delay: 'Quelques semaines à 18 mois', status: 'kit',
   },
   {
     slug: 'erp', code: 'ERP', name: 'ERP et gestion commerciale', long: 'ERP, progiciel de gestion intégré',
-    problem: 'Mon outil de gestion ne suit plus : achats, ventes, stocks et comptabilité ne se parlent pas',
+    problem: 'Mon outil de gestion n’est plus adapté : achats, ventes, stocks et comptabilité ne communiquent pas',
     does: 'Centralise ventes, achats, stocks, production et comptabilité',
     budget: '20 k€ à 250 k€ d’intégration', delay: '3 à 18 mois', status: 'kit',
   },
   {
     slug: 'automatisation-wcs', code: 'WCS', name: 'Automatisation et robotique', long: "Automatisation d'entrepôt et WCS",
-    problem: 'Mes volumes saturent l’entrepôt et je manque de bras en pic',
+    problem: 'Mes volumes saturent l’entrepôt et je manque de main-d’œuvre en période de pointe',
     does: 'Pilote convoyeurs, trieurs, navettes et robots mobiles, sous les ordres du WMS',
     budget: 'Quelques centaines de k€ à plusieurs M€', delay: '9 à 24 mois', status: 'kit',
   },
@@ -75,7 +75,7 @@ export const SOFTWARE = [
   },
   {
     slug: 'donnees-pilotage', code: 'DATA', name: 'Données et pilotage', long: 'Données de référence, indicateurs et tour de contrôle',
-    problem: 'Mes données articles sont fausses et chaque service a ses propres chiffres',
+    problem: 'Mes données articles ne sont pas fiables et chaque service a ses propres chiffres',
     does: 'Fiabilise les données de référence et donne à tous les mêmes indicateurs, en temps réel',
     budget: 'Sur devis, selon le périmètre', delay: '3 à 12 mois', status: 'kit',
   },
