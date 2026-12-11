@@ -1,0 +1,371 @@
+---
+// Diagnostic Performance en direct, sur l'accueil : même moteur que /performance/, 1 000 scénarios recalculés à chaque geste.
+import { AXES, LEVELS } from '../lib/perf.js';
+---
+<section class="plive" aria-labelledby="titre-plive">
+  <div class="wrap">
+    <div class="pl-card sr-up" id="plive">
+      <div class="pl-glow" aria-hidden="true"></div>
+      <header class="pl-head">
+        <p class="pl-k"><span class="pl-dot" aria-hidden="true"></span>Commencez par la performance. Calcul en direct</p>
+        <h2 id="titre-plive" class="pl-t">Ce que votre supply chain laisse filer, <em>en temps réel.</em></h2>
+        <p class="pl-d">Indiquez votre taille et votre niveau sur quatre leviers. Le moteur du diagnostic recalcule 1 000 scénarios à chaque geste, sous vos yeux.</p>
+      </header>
+
+      <div class="pl-grid">
+        <div class="pl-ca">
+          <div class="pl-row"><label for="pl-ca">Chiffre d’affaires</label><output id="pl-cav" for="pl-ca">120 M€</output></div>
+          <input type="range" id="pl-ca" min="0" max="1000" step="1" value="0" />
+          <div class="pl-scale" aria-hidden="true"><span>2 M€</span><span>1,5 Md€</span></div>
+          <div class="pl-sw" role="group" aria-label="Votre activité">
+            <button type="button" data-np="0" class="is-on" aria-pressed="true">Je fabrique</button>
+            <button type="button" data-np="1" aria-pressed="false">Je ne fabrique pas</button>
+          </div>
+        </div>
+
+        <ul class="pl-lv" aria-label="Votre niveau sur chaque levier">
+          <li class="pl-mini" aria-hidden="true"><span>Gain annuel médian</span><b id="pl-mini">1,1 M€</b></li>
+          {AXES.map((a) => (
+            <li data-row={a.id}>
+              <span class="pl-lvn">{a.code}{a.t !== a.code && <small>{a.t}</small>}</span>
+              <div class="pl-seg" role="radiogroup" aria-label={`Niveau : ${a.t}`} data-ax={a.id}>
+                {LEVELS.map((l, i) => <button type="button" role="radio" data-v={i} aria-checked={i === 1 ? 'true' : 'false'} class={i === 1 ? 'is-on' : ''}>{l}</button>)}
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div class="pl-stage">
+          <p class="pl-cap">Gain annuel médian</p>
+          <p class="pl-big" id="pl-p50">1,1 M€</p>
+          <p class="pl-rng" id="pl-rng">entre 920 k€ et 1,3 M€ dans 80 % des scénarios</p>
+          <div class="pl-cv">
+            <canvas id="pl-rain" aria-label="Les 1 000 scénarios du calcul, rangés par gain annuel" role="img"></canvas>
+            <span class="pl-med" id="pl-med" aria-hidden="true"><i>Médiane</i></span>
+            <div class="pl-ax" aria-hidden="true"><span>0</span><span id="pl-ax1"></span></div>
+          </div>
+          <ul class="pl-bars" id="pl-bars">
+            {AXES.map((a) => <li data-bar={a.id}><span class="pl-bn">{a.code}</span><span class="pl-bt"><i></i></span><b>0 k€</b></li>)}
+          </ul>
+        </div>
+      </div>
+
+      <div class="pl-foot">
+        <div class="pl-tick">
+          <p class="pl-tl">Depuis minuit, ce potentiel non capté représente déjà</p>
+          <p class="pl-eur"><span id="pl-day">0,00</span>&nbsp;€</p>
+          <p class="pl-sub" id="pl-rate">soit 3 070 € par jour</p>
+        </div>
+        <div class="pl-cta">
+          <a class="btn pl-go" id="pl-go" href="/performance/#diagnostic">Affiner en 12 questions</a>
+          <a class="pl-see" id="pl-see" href="/performance/">Voir le détail de ce calcul</a>
+          <small>Gratuit, sans inscription, trois minutes. Hypothèses et sources publiées.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { AXES, INPUTS, defaults, analyse, money } from '../lib/perf.js';
+
+  const card = document.getElementById('plive');
+  if (card) {
+    const $ = (s: string) => card.querySelector(s) as HTMLElement;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Montants qui glissent : la valeur en k€ est animée, puis remise en forme à chaque image
+    const cur = new WeakMap<Element, number>(); const anim = new WeakMap<Element, number>();
+    const twK = (el: Element | null, to: number, fmt: (k: number) => string = money) => {
+      if (!el) return; const from = cur.get(el) ?? to; cur.set(el, to);
+      const prev = anim.get(el); if (prev) cancelAnimationFrame(prev);
+      if (reduce || from === to) { el.textContent = fmt(to); return; }
+      const t0 = performance.now();
+      const f = (now: number) => { const t = Math.min(1, (now - t0) / 620); const e = 1 - Math.pow(1 - t, 3); el.textContent = fmt(from + (to - from) * e); if (t < 1) anim.set(el, requestAnimationFrame(f)); else anim.delete(el); };
+      anim.set(el, requestAnimationFrame(f));
+    };
+    const CA = INPUTS.find((x) => x.id === 'ca')!;
+    const BASE = defaults().inputs;
+    const lv: Record<string, number> = Object.fromEntries(AXES.map((a) => [a.id, 1]));
+    let ca = 120; let noProd = false;
+
+    // Curseur logarithmique de 2 M€ à 1,5 Md€
+    const rg = $('#pl-ca') as HTMLInputElement;
+    const toPos = (v: number) => Math.round(1000 * Math.log(v / CA.min) / Math.log(CA.max / CA.min));
+    const fromPos = (p: number) => { const v = CA.min * Math.pow(CA.max / CA.min, p / 1000); const s = v >= 200 ? 10 : v >= 20 ? 1 : 0.5; return Math.round(v / s) * s; };
+    const caTxt = (v: number) => v >= 1000 ? `${(v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} Md€` : `${v.toLocaleString('fr-FR')} M€`;
+    rg.value = String(toPos(ca));
+    const fill = () => rg.style.setProperty('--p', `${+rg.value / 10}%`); fill();
+
+    // État complet passé au moteur : montants proportionnés au chiffre d'affaires (profil de l'ETI type)
+    const state = (lvl: Record<string, number>) => {
+      const s = defaults(); const f = ca / BASE.ca;
+      (['stock', 'prod', 'wh', 'tr'] as const).forEach((k) => { const v = BASE[k] * f; s.inputs[k] = Math.max(0, Math.round(v / (v > 1000 ? 100 : 10)) * (v > 1000 ? 100 : 10)); });
+      s.inputs.ca = ca; s.noProd = noProd;
+      AXES.forEach((a) => { s.answers[a.id] = a.q.map(() => lvl[a.id]); });
+      return s;
+    };
+    const enc = (o: any) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_');
+
+    // ---------- Pluie des 1 000 scénarios
+    const cv = $('#pl-rain') as HTMLCanvasElement; const ctx = cv.getContext('2d')!;
+    const med = $('#pl-med'); const ax1 = $('#pl-ax1');
+    const N = 1000; let B = 40;
+    type P = { x: number; y: number; x0: number; y0: number; tx: number; ty: number; vy: number; t0: number; dur: number; arc: number; mode: 0 | 1 | 2; c: number };
+    const P: P[] = Array.from({ length: N }, () => ({ x: 0, y: 0, x0: 0, y0: 0, tx: 0, ty: 0, vy: 0, t0: 0, dur: 0, arc: 0, mode: 0, c: 0 }));
+    let W = 0, H = 0, dpr = 1, raf = 0, seen = false, vals: number[] = [], p10 = 0, p50 = 0, p90 = 0, dom = 1;
+
+    function size() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    function targets() {
+      const pitch = W < 420 ? 3.2 : 4.2; const per = W < 420 ? 2 : 3; B = Math.max(16, Math.floor(W / (per * pitch + 1.6))); const bw = W / B;
+      const bins: number[][] = Array.from({ length: B }, () => []);
+      vals.forEach((v, k) => bins[Math.min(B - 1, Math.max(0, Math.floor((v / dom) * B)))].push(k));
+      const maxRows = Math.max(...bins.map((b) => Math.ceil(b.length / per)));
+      const vp = Math.min(pitch, (H - 8) / Math.max(1, maxRows));
+      bins.forEach((b, i) => {
+        b.sort((p, q) => vals[p] - vals[q]);
+        const left = i * bw + (bw - per * pitch) / 2 + pitch / 2;
+        b.forEach((k, n) => {
+          const p = P[k]; p.tx = left + (n % per) * pitch; p.ty = H - 4 - Math.floor(n / per) * vp;
+          p.c = vals[k] < p10 || vals[k] > p90 ? 0 : 1;
+        });
+      });
+      const mx = Math.max(0, Math.min(W, (p50 / dom) * W));
+      med.style.transform = `translateX(${mx}px)`;
+      const lab = med.querySelector('i') as HTMLElement; const lw = lab.offsetWidth / 2;
+      lab.style.transform = `translateX(${mx < lw ? -mx : mx > W - lw ? -2 * lw + (W - mx) : -lw}px)`;
+      ax1.textContent = money(dom);
+    }
+    function rain() {
+      const now = performance.now();
+      P.forEach((p) => { p.mode = 1; p.x = p.tx; p.y = -10 - Math.random() * H * 0.9; p.vy = 0; p.t0 = now + Math.random() * 1300; });
+      loop();
+    }
+    function hop() {
+      const now = performance.now();
+      P.forEach((p) => { p.mode = 2; p.x0 = p.x; p.y0 = p.y; p.t0 = now + Math.random() * 220; p.dur = 620 + Math.random() * 260; p.arc = 10 + Math.random() * 34; });
+      loop();
+    }
+    function snap() { P.forEach((p) => { p.mode = 0; p.x = p.tx; p.y = p.ty; }); draw(); }
+    function step(now: number) {
+      let moving = false;
+      for (const p of P) {
+        if (p.mode === 1) {
+          moving = true; if (now < p.t0) continue;
+          p.vy += 0.55; p.y += p.vy;
+          if (p.y >= p.ty) { p.y = p.ty; p.vy *= -0.28; if (Math.abs(p.vy) < 0.9) { p.vy = 0; p.mode = 0; } }
+        } else if (p.mode === 2) {
+          moving = true; const t = Math.min(1, Math.max(0, (now - p.t0) / p.dur)); const e = 1 - Math.pow(1 - t, 3);
+          p.x = p.x0 + (p.tx - p.x0) * e; p.y = p.y0 + (p.ty - p.y0) * e - Math.sin(Math.PI * t) * p.arc;
+          if (t >= 1) p.mode = 0;
+        }
+      }
+      return moving;
+    }
+    function draw() {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      const a = (p10 / dom) * W, b = (p90 / dom) * W;
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(143,162,255,0)'); g.addColorStop(1, 'rgba(143,162,255,.10)');
+      ctx.fillStyle = g; ctx.fillRect(a, 0, Math.max(1, b - a), H);
+      const r = W < 420 ? 1.25 : 1.5;
+      ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath();
+      for (const p of P) if (!p.c && p.y > -6) { ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, 6.2832); }
+      ctx.fill();
+      ctx.fillStyle = '#9fb0ff'; ctx.shadowColor = 'rgba(80,110,255,.9)'; ctx.shadowBlur = 6; ctx.beginPath();
+      for (const p of P) if (p.c && p.y > -6) { ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, 6.2832); }
+      ctx.fill(); ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, H - 1, W, 1);
+    }
+    function loop() {
+      if (raf) return;
+      const f = (now: number) => { const m = step(now); draw(); raf = m ? requestAnimationFrame(f) : 0; };
+      raf = requestAnimationFrame(f);
+    }
+
+    // ---------- Calcul et affichage
+    let perDay = 0;
+    function compute(animate: boolean) {
+      const R = analyse(state(lv));
+      const worst = analyse(state(Object.fromEntries(AXES.map((a) => [a.id, 0]))));
+      vals = R.mc.annual; p10 = R.mc.p10; p50 = R.mc.p50; p90 = R.mc.p90;
+      dom = Math.max(1, Math.max(...worst.mc.annual) * 1.04);
+      twK($('#pl-p50'), p50); twK($('#pl-mini'), p50);
+      $('#pl-rng').textContent = p50 > 0.5 ? `entre ${money(p10)} et ${money(p90)} dans 80 % des scénarios, soit ${(R.pctCA * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % du chiffre d’affaires` : 'Vous êtes au niveau des meilleurs sur les quatre leviers.';
+      const top = Math.max(1, ...R.by.map((x: any) => x.v));
+      R.by.forEach((x: any) => {
+        const li = card!.querySelector(`[data-bar="${x.id}"]`) as HTMLElement; if (!li) return;
+        (li.querySelector('i') as HTMLElement).style.transform = `scaleX(${Math.max(0, x.v / top)})`;
+        const bb = li.querySelector('b'); if (x.id === 'prod' && noProd) { cur.delete(bb!); const pa = anim.get(bb!); if (pa) cancelAnimationFrame(pa); bb!.textContent = 'sans objet'; } else twK(bb, x.v);
+        li.classList.toggle('is-na', x.id === 'prod' && noProd);
+      });
+      perDay = (p50 * 1000) / 365;
+      $('#pl-rate').textContent = perDay > 0.5 ? `soit ${Math.round(perDay).toLocaleString('fr-FR')} € par jour, ${Math.round(perDay / 24).toLocaleString('fr-FR')} € par heure` : 'Rien ne s’échappe : votre organisation est au meilleur niveau.';
+      const lnk = { i: state(lv).inputs, n: noProd ? 1 : 0, u: 'stock' };
+      ($('#pl-go') as HTMLAnchorElement).href = `/performance/#d=${enc(lnk)}`;
+      ($('#pl-see') as HTMLAnchorElement).href = `/performance/#d=${enc({ ...lnk, a: state(lv).answers })}`;
+      if (!W) return;
+      targets();
+      if (!seen) return;
+      if (reduce || !animate) snap(); else hop();
+    }
+
+    // Compteur depuis minuit
+    const day = $('#pl-day');
+    let lastTxt = '';
+    function tick() {
+      const d = new Date(); const m = new Date(d); m.setHours(0, 0, 0, 0);
+      const v = perDay * ((d.getTime() - m.getTime()) / 86400000);
+      const t = v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (t !== lastTxt) { day.textContent = t; lastTxt = t; }
+    }
+
+    // ---------- Commandes
+    let pend = 0;
+    rg.addEventListener('input', () => {
+      ca = fromPos(+rg.value); fill(); $('#pl-cav').textContent = caTxt(ca);
+      if (!pend) pend = requestAnimationFrame(() => { pend = 0; compute(true); });
+    });
+    card.querySelectorAll<HTMLButtonElement>('.pl-sw button').forEach((b) => b.addEventListener('click', () => {
+      noProd = b.dataset.np === '1';
+      card.querySelectorAll<HTMLButtonElement>('.pl-sw button').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
+      card.querySelector('[data-row="prod"]')?.classList.toggle('is-na', noProd);
+      compute(true);
+    }));
+    card.querySelectorAll<HTMLElement>('.pl-seg').forEach((g) => {
+      const bs = [...g.querySelectorAll<HTMLButtonElement>('button')];
+      const set = (b: HTMLButtonElement) => {
+        lv[g.dataset.ax!] = +b.dataset.v!;
+        bs.forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); x.tabIndex = on ? 0 : -1; });
+        g.style.setProperty('--i', b.dataset.v!);
+        compute(true);
+      };
+      bs.forEach((b, i) => {
+        b.tabIndex = i === 1 ? 0 : -1;
+        b.addEventListener('click', () => set(b));
+        b.addEventListener('keydown', (e) => {
+          const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+          if (!k) return; e.preventDefault(); const n = bs[Math.min(3, Math.max(0, i + k))]; n.focus(); set(n);
+        });
+      });
+    });
+
+    compute(false);
+    size(); targets();
+    let tickT = 0;
+    const io = new IntersectionObserver((en) => {
+      const on = en[0].isIntersecting;
+      if (on && !seen) { seen = true; size(); targets(); if (reduce) snap(); else rain(); }
+      if (on && !tickT) { tick(); tickT = window.setInterval(tick, reduce ? 1000 : 47); }
+      if (!on && tickT) { clearInterval(tickT); tickT = 0; }
+    }, { threshold: 0.2 });
+    io.observe(card);
+    const mini = card.querySelector('.pl-mini');
+    new IntersectionObserver((en) => mini?.classList.toggle('is-off', en[0].isIntersecting), { threshold: 0.35 }).observe($('.pl-stage'));
+    let rz = 0;
+    window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => { if (cv.clientWidth === W && cv.clientHeight === H) return; size(); targets(); if (seen) snap(); }, 120); });
+  }
+</script>
+
+<style>
+  .plive { padding-block: 24px 8px; }
+  .pl-card { position: relative; overflow: hidden; border-radius: 36px; color: #fff; padding: 52px 56px 44px; isolation: isolate;
+    background: radial-gradient(900px 520px at 88% 8%, rgba(36,72,245,.42), transparent 62%), radial-gradient(700px 420px at 0% 100%, rgba(94,224,160,.10), transparent 60%), #05060a; }
+  .pl-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 44px 44px; mask-image: radial-gradient(ellipse 70% 60% at 70% 40%, #000 20%, transparent 75%); }
+
+  .pl-head { max-width: 46em; }
+  .pl-k { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 15px; font-weight: 600; color: #8fa2ff; }
+  .pl-dot { width: 8px; height: 8px; border-radius: 50%; background: #5ee0a0; box-shadow: 0 0 0 0 rgba(94,224,160,.6); }
+  @media (prefers-reduced-motion: no-preference) { .pl-dot { animation: plpulse 1.8s ease-out infinite; } }
+  @keyframes plpulse { 0% { box-shadow: 0 0 0 0 rgba(94,224,160,.55); } 100% { box-shadow: 0 0 0 12px rgba(94,224,160,0); } }
+  .pl-t { margin: 0; color: #fff; font-size: clamp(32px, 4.2vw, 58px); line-height: 1.04; letter-spacing: -0.045em; }
+  .pl-t em { font-style: normal; background: linear-gradient(90deg, #9fb0ff, #5ee0a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pl-d { margin: 16px 0 0; color: rgba(255,255,255,.68); font-size: 18px; line-height: 1.5; max-width: 36em; }
+
+  .pl-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); grid-template-areas: 'ca stage' 'lv stage'; column-gap: 48px; row-gap: 18px; margin-top: 40px; align-items: start; }
+  .pl-ca { grid-area: ca; }
+  .pl-lv { grid-area: lv; }
+  .pl-stage { grid-area: stage; position: relative; padding: 28px 28px 22px; border-radius: 26px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); backdrop-filter: none; }
+
+  .pl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .pl-row label { font-size: 15px; font-weight: 600; color: rgba(255,255,255,.75); }
+  .pl-row output { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  #pl-ca { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 4px 0 0; background: transparent; cursor: pointer; --p: 50%; }
+  #pl-ca::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #8fa2ff var(--p), rgba(255,255,255,.14) var(--p)); }
+  #pl-ca::-moz-range-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #8fa2ff var(--p), rgba(255,255,255,.14) var(--p)); }
+  #pl-ca::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 6px rgba(143,162,255,.25), 0 4px 16px rgba(0,0,0,.5); }
+  #pl-ca::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 6px rgba(143,162,255,.25), 0 4px 16px rgba(0,0,0,.5); }
+  #pl-ca:focus-visible { outline: 2px solid #8fa2ff; outline-offset: 4px; border-radius: 8px; }
+  .pl-scale { display: flex; justify-content: space-between; font-size: 13px; color: rgba(255,255,255,.45); margin-top: -4px; }
+  .pl-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-top: 18px; border-radius: 999px; background: rgba(255,255,255,.07); }
+  .pl-sw button { min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,.7); font: 600 15px var(--body); cursor: pointer; transition: background-color .3s, color .3s; }
+  .pl-sw button.is-on { background: #fff; color: #000; }
+
+  .pl-lv { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
+  .pl-lv li { display: grid; gap: 8px; transition: opacity .4s; }
+  .pl-lv .pl-mini { display: none; }
+  .pl-lv li.is-na { opacity: .35; pointer-events: none; }
+  .pl-lvn { font-size: 16px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
+  .pl-lvn small { font-size: 13.5px; font-weight: 500; color: rgba(255,255,255,.5); }
+  .pl-seg { --i: 1; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); }
+  .pl-seg::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 10px;
+    background: linear-gradient(180deg, #3d5cff, #2448f5); box-shadow: 0 6px 20px rgba(36,72,245,.55); transform: translateX(calc(var(--i) * 100%)); transition: transform .5s var(--ease); }
+  .pl-seg button { position: relative; z-index: 1; min-height: 42px; border: 0; background: transparent; color: rgba(255,255,255,.6); font: 600 14px var(--body); cursor: pointer; border-radius: 10px; transition: color .3s; padding: 0 4px; }
+  .pl-seg button.is-on { color: #fff; }
+  .pl-seg button:focus-visible { outline: 2px solid #9fb0ff; outline-offset: -2px; }
+
+  .pl-cap { margin: 0; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.6); text-transform: none; }
+  .pl-big { margin: 4px 0 0; font-size: clamp(54px, 6.4vw, 92px); line-height: 1; font-weight: 700; letter-spacing: -0.055em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff 30%, #b8c4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pl-rng { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.62); min-height: 2.9em; }
+  .pl-cv { position: relative; margin-top: 30px; }
+  #pl-rain { display: block; width: 100%; height: 170px; }
+  .pl-med { position: absolute; left: 0; top: -6px; bottom: 0; width: 0; border-left: 1.5px dashed #5ee0a0; transition: transform .6s var(--ease); pointer-events: none; }
+  .pl-med i { position: absolute; top: -18px; left: 0; transform: translateX(-50%); transition: transform .6s var(--ease); font-style: normal; font-size: 12px; font-weight: 700; color: #5ee0a0; white-space: nowrap; }
+  .pl-ax { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.42); font-variant-numeric: tabular-nums; }
+
+  .pl-bars { list-style: none; margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid rgba(255,255,255,.08); display: grid; gap: 10px; }
+  .pl-bars li { display: grid; grid-template-columns: 92px 1fr 76px; align-items: center; gap: 12px; font-size: 14px; transition: opacity .4s; }
+  .pl-bars li.is-na { opacity: .35; }
+  .pl-bn { color: rgba(255,255,255,.7); font-weight: 600; }
+  .pl-bt { height: 8px; border-radius: 8px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .pl-bt i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #2448f5, #8fa2ff); transform-origin: left center; transform: scaleX(0); transition: transform .7s var(--ease); }
+  .pl-bars b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  .pl-foot { display: grid; grid-template-columns: 1.2fr .8fr; gap: 32px; align-items: end; margin-top: 36px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,.1); }
+  .pl-tl { margin: 0; font-size: 16px; color: rgba(255,255,255,.66); }
+  .pl-eur { margin: 6px 0 0; font-size: clamp(40px, 5vw, 68px); line-height: 1; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #fff; }
+  .pl-eur span { color: #ff8a7a; text-shadow: 0 0 28px rgba(255,110,90,.35); }
+  .pl-sub { margin: 10px 0 0; font-size: 14.5px; color: rgba(255,255,255,.5); }
+  .pl-cta { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .pl-go { background: #fff; color: #000 !important; min-height: 54px; padding: 0 28px; font-size: 17px; }
+  .pl-go:hover { background: #e9ecff; }
+  .pl-see { color: #b8c4ff !important; font-weight: 600; font-size: 15.5px; }
+  .pl-cta small { font-size: 13.5px; color: rgba(255,255,255,.45); line-height: 1.45; }
+
+  @media (max-width: 960px) {
+    .pl-card { padding: 34px 22px 28px; border-radius: 28px; }
+    .pl-grid { grid-template-columns: 1fr; grid-template-areas: 'ca' 'stage' 'lv'; row-gap: 22px; margin-top: 28px; }
+    .pl-stage { padding: 22px 18px 18px; border-radius: 22px; }
+    .pl-foot { grid-template-columns: 1fr; gap: 22px; margin-top: 28px; padding-top: 24px; }
+    .pl-cta { align-items: stretch; }
+    .pl-go { justify-content: center; }
+    .pl-d { font-size: 16.5px; }
+    .pl-lv .pl-mini { display: flex; position: sticky; top: 72px; z-index: 3; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px;
+      background: rgba(12,14,24,.92); border: 1px solid rgba(143,162,255,.25); box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 13.5px; color: rgba(255,255,255,.7); }
+    .pl-lv .pl-mini { transition: opacity .35s, transform .35s var(--ease); }
+    .pl-lv .pl-mini.is-off { opacity: 0; transform: translateY(-6px); }
+    .pl-mini b { font-size: 22px; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums; }
+  }
+  @media (max-width: 420px) {
+    #pl-rain { height: 140px; }
+    .pl-bars li { grid-template-columns: 78px 1fr 66px; gap: 8px; font-size: 13.5px; }
+    .pl-seg button { font-size: 13px; }
+    .pl-sw button { font-size: 13.5px; }
+    .pl-lvn small { display: none; }
+  }
+</style>
