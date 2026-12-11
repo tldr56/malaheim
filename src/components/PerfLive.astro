@@ -29,7 +29,7 @@ const bookHref = SITE.bookingUrl || '/accompagnement/#contact';
           <li class="pl-mini" aria-hidden="true"><span>Gain annuel médian</span><b id="pl-mini">1,1 M€</b></li>
           {AXES.map((a) => (
             <li data-row={a.id}>
-              <span class="pl-lvn">{a.code}{a.t !== a.code && <small>{a.t}</small>}</span>
+              <span class="pl-lvn">{a.code}{a.t !== a.code && <small>{a.t}</small>}{a.id === 'prod' && <small class="pl-na">sans objet si vous ne fabriquez pas</small>}</span>
               <div class="pl-seg" role="radiogroup" aria-label={`Niveau : ${a.t}`} data-ax={a.id}>
                 {LEVELS.map((l, i) => <button type="button" role="radio" data-v={i} aria-checked={i === 1 ? 'true' : 'false'} class={i === 1 ? 'is-on' : ''}>{l}</button>)}
               </div>
@@ -312,7 +312,10 @@ const bookHref = SITE.bookingUrl || '/accompagnement/#contact';
   .pl-lv { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
   .pl-lv li { display: grid; gap: 8px; transition: opacity .4s; }
   .pl-lv .pl-mini { display: none; }
-  .pl-lv li.is-na { opacity: .35; pointer-events: none; }
+  .pl-lv li.is-na { pointer-events: none; }
+  .pl-lv li.is-na .pl-seg { opacity: .3; }
+  .pl-na { display: none; }
+  .pl-lv li.is-na .pl-na { display: inline !important; color: #ffb547 !important; }
   .pl-lvn { font-size: 16px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
   .pl-lvn small { font-size: 13.5px; font-weight: 500; color: rgba(255,255,255,.5); }
   .pl-seg { --i: 1; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.07); }

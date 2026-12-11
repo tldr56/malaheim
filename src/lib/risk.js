@@ -106,7 +106,8 @@ export function stress(P, R, h, p = R.p) {
     const lostSales = s.shortage / (1 - P.marge / 100) * h.lost; // au prix de vente
     const lostMargin = lostSales * (P.marge / 100);
     const delayed = s.shortage / (1 - P.marge / 100) * (1 - h.lost);
-    return { ...s, lostSales, lostMargin, delayed };
+    const servedSales = s.served / (1 - P.marge / 100); // commandes livrées après coup, au prix de vente
+    return { ...s, lostSales, lostMargin, delayed, servedSales };
   };
   const a = run(S0); const b = run(S0 + B);
   const freight = P.tr * (R.frExpo / 100) * (p.freight / 100) * (p.dur / 52);

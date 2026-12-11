@@ -517,7 +517,7 @@ const path = [
         <ul class="rk-assume">
           <li>{RHYP[0].t} : {RHYP[0].c} %. {RHYP[0].d}</li>
           <li>Après l’événement, les fournisseurs peuvent livrer {Math.round(CATCHUP * 100)} % au-delà du besoin (hypothèse du cabinet) : les commandes des clients qui ont attendu sont servies en premier, puis le stock revient à son niveau de départ. C’est ce qui fixe la semaine de retour à la normale.</li>
-          <li>Le taux de service du diagnostic est lu comme un taux de service en quantité : la part de la demande servie sans attente, calculée avec la fonction de perte de la loi normale.</li>
+          <li>Le taux de service du diagnostic est lu comme un taux de service en quantité : la part de la demande servie sans attente, calculée avec la fonction de perte de la loi normale. Quand la variabilité est telle que ce taux ne demande aucun stock de sécurité, celui-ci est compté nul, et le gain de prévision qui s’y rattache aussi, par prudence.</li>
           <li>Le besoin des articles touchés est votre coût des ventes multiplié par la part de vos achats touchée, réparti sur 52 semaines.</li>
           <li>Le stock de départ est votre stock actif (hors dormant) multiplié par cette même part et par la part réellement utilisable.</li>
           <li>Le seuil de rentabilité du stock stratégique compare son coût de possession annuel au coût qu’il évite : si l’événement a plus de chances que ce seuil de survenir dans l’année, se protéger est rentable.</li>
@@ -784,7 +784,7 @@ const path = [
     tw($('#rk-ca'), money(s.costA)); $('#rk-car')!.textContent = `entre ${money(mc.a10)} et ${money(mc.a90)} dans 80 % des scénarios`;
     tw($('#rk-cb'), money(s.costB)); $('#rk-cbr')!.textContent = s.avoided > 0 ? `soit ${money(s.avoided)} évités ; entre ${money(mc.b10)} et ${money(mc.b90)}` : `entre ${money(mc.b10)} et ${money(mc.b90)}`;
     $('#rk-bw')!.textContent = String(rk.buffer);
-    tw($('#rk-m'), money(s.a.lostMargin)); tw($('#rk-f'), money(s.freight)); tw($('#rk-dl'), money(s.a.served)); $('#rk-t')!.textContent = s.a.back2normal > 0 ? `semaine ${s.a.back2normal}` : 'plus de 2 ans';
+    tw($('#rk-m'), money(s.a.lostMargin)); tw($('#rk-f'), money(s.freight)); tw($('#rk-dl'), money(s.a.servedSales)); $('#rk-t')!.textContent = s.a.back2normal > 0 ? `semaine ${s.a.back2normal}` : 'plus de 2 ans';
     $$('.rk-bw2').forEach((e) => { e.textContent = String(rk.buffer); });
     // Décision : stock stratégique
     let dec = `<b>Pour ne manquer de rien : ${num(Math.ceil(s.needWeeks * 2) / 2, 1)} semaines de stock stratégique</b>, soit ${money(s.needWeeks * s.D)} immobilisés.`;
@@ -810,7 +810,7 @@ const path = [
         { k: 'Besoins non servis', f: 'Somme, semaine par semaine, de besoin − stock − livraisons', n: `simulation sur ${s.a.H} semaines`, v: money(s.a.shortage), src: '' },
         { k: 'Ventes perdues', f: 'Besoins non servis ÷ (1 − marge) × clients perdus', n: `${money(s.a.shortage)} ÷ ${pct(1 - P.marge / 100)} × ${pct(h.lost)}`, v: money(s.a.lostSales), src: 'cabinet' },
         { k: 'Marge perdue', f: 'Ventes perdues × marge', n: `${money(s.a.lostSales)} × ${pct(P.marge / 100)}`, v: money(s.a.lostMargin), src: '' },
-        { k: 'Commandes servies en retard', f: 'Besoins non servis des clients qui attendent, livrés après l’événement', n: `rattrapage à ${pct(CATCHUP)} au-delà du besoin`, v: money(s.a.served), info: true, src: 'cabinet' },
+        { k: 'Ventes servies en retard', f: 'Besoins non servis des clients qui attendent ÷ (1 − marge), livrés après l’événement', n: `${money(s.a.served)} ÷ ${pct(1 - P.marge / 100)}, rattrapage à ${pct(CATCHUP)} au-delà du besoin`, v: money(s.a.servedSales), info: true, src: 'cabinet' },
         { k: 'Retour à la normale', f: 'Commandes en attente servies et stock reconstitué', n: '', v: s.a.back2normal > 0 ? `semaine ${s.a.back2normal}` : 'au-delà de deux ans', info: true, src: '' },
         { k: 'Surcoût de transport', f: 'Transport × part du flux × hausse × durée ÷ 52', n: `${money(P.tr)} × ${pct(rk.frExpo / 100)} × ${pct(rk.p.freight / 100)} × ${num(rk.p.dur, 0)} ÷ 52`, v: money(s.freight), src: sc ? sc.src[0] : '' },
         { k: 'Marchandise bloquée en mer', f: 'Besoin hebdomadaire × semaines de transit en plus', n: `${money(s.D)} × ${num(rk.p.transit, 1)}`, v: money(s.transitCash), info: true, src: sc ? sc.src[0] : '' },

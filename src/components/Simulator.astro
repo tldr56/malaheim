@@ -101,7 +101,7 @@ const H = model.horizon;
           <span class="sx-tk">Budget probable</span>
           <b class="sx-tv">{EX.budget}</b>
           <span class="sx-tbar" aria-hidden="true"><i style={`left: ${EX.bl}%; width: ${EX.bw}%`}></i><em style={`left: ${EX.bc}%`}></em></span>
-          <span class="sx-ts">8 chances sur 10, poste par poste. Central : {EX.central}</span>
+          <span class="sx-ts">8 chances sur 10. Avant aléas (scénario central) : {EX.central}</span>
         </a>
         <a class="sx-tile" style="--i: 2" href="#risque">
           <span class="sx-tk">Risque de dépassement</span>
@@ -276,6 +276,7 @@ const H = model.horizon;
         <svg id="r-chart" viewBox="0 0 560 200" role="img" aria-label="Coûts et gains cumulés"></svg>
         <figcaption><span class="lg lg-c"></span>Coûts cumulés <span class="lg lg-g"></span>Gains cumulés{v3 && <span class="lg-n">Scénario central</span>}</figcaption>
       </figure>
+      <a class="sx-alock" href="#gate">Impression, lien partageable et comparaison s’activent avec votre simulation offerte. <b>Débloquer gratuitement</b></a>
       <div class="sx-actions">
         <button type="button" class="sx-btn" id="sx-print">Imprimer ou enregistrer en PDF</button>
         <button type="button" class="sx-btn sx-btn-ghost" id="sx-link">Copier le lien de cette simulation</button>
@@ -591,7 +592,7 @@ const H = model.horizon;
       const qk = document.getElementById('r-quick') as HTMLAnchorElement | null;
       if (qk) { try { const qb = qk.dataset.base || ''; if (/cal\.com\//.test(qb)) { const u = new URL(qb); u.searchParams.set('notes', `Simulateur ${model.code} : budget ${money(r.low)} à ${money(r.high)}.`); qk.href = u.toString(); } } catch { /* lien inchangé */ } }
       if (bk) { bk.dataset.base = base; if (/cal\.com\//.test(base)) { const u = new URL(base); u.searchParams.set('notes', `Simulateur ${model.code} : budget ${money(r.low)} à ${money(r.high)}.`); bk.href = u.toString(); } } }
-    $('r-central').textContent = V3 ? `8 chances sur 10 dans cette fourchette. Scénario central : ${money(r.initial)}` : `Scénario central : ${money(r.initial)}`;
+    $('r-central').textContent = V3 ? `8 chances sur 10 dans cette fourchette. Chiffrage poste par poste avant aléas (scénario central) : ${money(r.initial)}. Les projets dérapent plus souvent à la hausse qu’à la baisse, d’où une fourchette tirée vers le haut.` : `Scénario central : ${money(r.initial)}`;
     $('r-bar').innerHTML = r.parts.filter((p: any) => p[1] > 0).map((p: any, n: number) => `<span style="width:${((p[1] / r.initial) * 100).toFixed(2)}%;background:${COLORS[n % COLORS.length]}"></span>`).join('');
     $('r-legend').innerHTML = r.parts.filter((p: any) => p[1] > 0).map((p: any, n: number) => `<dt><i style="background:${COLORS[n % COLORS.length]}"></i>${p[0]}</dt><dd>${money(p[1])}</dd>`).join('');
     tw('r-rec', r.recurring > 0 ? `${money(r.recurring)} par an` : 'Aucun');
@@ -1178,6 +1179,10 @@ const H = model.horizon;
   .sx-chart .lg-g { background: #4f74ff; margin-left: 10px; }
   .sx-chart .lg-n { margin-left: auto; }
   .sx-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sx-alock { display: block; margin-bottom: -4px; font-size: 13.5px; color: var(--muted) !important; text-decoration: none !important; }
+  .sx-alock b { color: var(--cobalt); }
+  .simx:not(.locked) .sx-alock { display: none; }
+  #gate { scroll-margin-top: 140px; }
   .sx-btn { font: inherit; font-size: 14px; font-weight: 600; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer; background: #fff; color: #000; transition: transform .3s var(--ease); }
   .sx-btn:hover { transform: scale(1.03); }
   .sx-btn-ghost { background: rgba(255,255,255,.1); color: #fff; }
