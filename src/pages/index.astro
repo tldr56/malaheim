@@ -4,8 +4,9 @@ import Trust from '../components/Trust.astro';
 import Logo from '../components/Logo.astro';
 import PerfLive from '../components/PerfLive.astro';
 import { SITE, SOFTWARE, GUIDES, KITS } from '../config';
-import { SIM_LIST, defaults as simDefaults, simulate as simRun, money as simMoney } from '../lib/sims.js';
-const est = Object.fromEntries(SIM_LIST.map((m) => { const d = simDefaults(m); const r = simRun(m, d.i, d.a); return [m.sw, { slug: m.slug, code: m.code, budget: `${simMoney(r.low)} à ${simMoney(r.high)}`, pay: r.breakEven ? `${r.breakEven} mois` : `Au-delà de ${m.horizon} ans` }]; }));
+import { SIM_LIST, defaults as simDefaults } from '../lib/sims.js';
+import { labelData, histSvg } from '../lib/label.js';
+const est = Object.fromEntries(SIM_LIST.map((m) => { const d = simDefaults(m); return [m.sw, { slug: m.slug, code: m.code, ...labelData(m, d.i, d.a) }]; }));
 const kitTotal = KITS.reduce((n, k) => n + k.reqs, 0);
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="5 12.5 10 17 19 7.5"></polyline></svg>';
 const bookHref = SITE.bookingUrl || '/accompagnement/#contact';
@@ -41,20 +42,21 @@ const nodes = [
   { slug: 'erp', code: 'ERP', cap: 'Gestion', x: 36, y: 200 },
   { slug: 'donnees-pilotage', code: 'DATA', cap: 'Données', x: 36, y: 360 },
   { slug: 'wms', code: 'WMS', cap: 'Entrepôt', x: 200, y: 50 },
-  { slug: 'automatisation-wcs', code: 'WCS', cap: 'Automatismes', x: 200, y: 180 },
-  { slug: 'oms', code: 'OMS', cap: 'Commandes', x: 470, y: 36 },
-  { slug: 'tms', code: 'TMS', cap: 'Transport', x: 470, y: 130 },
+  { slug: 'automatisation-wcs', code: 'WCS', cap: 'Automatismes', x: 188, y: 180 },
+  { slug: 'oms', code: 'OMS', cap: 'Commandes', x: 354, y: 36 },
+  { slug: 'tms', code: 'TMS', cap: 'Transport', x: 508, y: 36 },
 ];
 const flows = [
-  { id: 'f1', d: 'M102 98 L102 200', dur: 3.2, n: 1 },
-  { id: 'f2', d: 'M168 229 C 190 229 180 79 200 79', dur: 3.6, n: 2 },
-  { id: 'f3', d: 'M640 65 L602 65', dur: 1.6, n: 1 },
-  { id: 'f4', d: 'M470 65 C 410 65 380 72 332 72', dur: 2.8, n: 2 },
-  { id: 'f5', d: 'M332 92 C 400 100 420 159 470 159', dur: 3.2, n: 2 },
-  { id: 'f6', d: 'M602 159 L640 159', dur: 1.6, n: 1 },
-  { id: 'f7', d: 'M266 108 L266 180', dur: 2.4, n: 1 },
-  { id: 'f8', d: 'M102 360 L102 258', dur: 3.2, n: 1 },
-  { id: 'f9', d: 'M168 389 C 250 389 300 300 300 108', dur: 4.4, n: 1, dash: true },
+  { id: 'f1', d: 'M102 98 L102 200', dur: 3.2, n: 1, a: 'sop-planification', b: 'erp' },
+  { id: 'f2', d: 'M168 229 C 190 229 180 79 200 79', dur: 3.6, n: 2, a: 'erp', b: 'wms' },
+  { id: 'f3', d: 'M420 0 L420 36', dur: 1.4, n: 1, a: '', b: 'oms' },
+  { id: 'f4', d: 'M354 70 L332 70', dur: 1.2, n: 1, a: 'oms', b: 'wms' },
+  { id: 'f10', d: 'M486 65 L508 65', dur: 1.2, n: 1, a: 'oms', b: 'tms' },
+  { id: 'f5', d: 'M332 98 C 420 150 530 150 574 94', dur: 3.2, n: 2, a: 'wms', b: 'tms' },
+  { id: 'f6', d: 'M574 36 L574 0', dur: 1.4, n: 1, a: 'tms', b: '' },
+  { id: 'f7', d: 'M254 108 L254 180', dur: 2.4, n: 1, a: 'wms', b: 'automatisation-wcs' },
+  { id: 'f8', d: 'M102 360 L102 258', dur: 3.2, n: 1, a: 'donnees-pilotage', b: 'erp' },
+  { id: 'f9', d: 'M168 389 C 250 389 300 300 300 108', dur: 4.4, n: 1, dash: true, a: 'donnees-pilotage', b: 'wms' },
 ];
 const nodeDelay = (i: number) => `${0.5 + i * 0.12}s`;
 
@@ -126,16 +128,17 @@ const jsonLd = {
               <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
             </defs>
             <g class="paths">
-              {flows.map((f, i) => <path id={f.id} d={f.d} class={`fl-path ${f.dash ? 'fl-dash' : ''}`} style={`animation-delay: ${1.3 + i * 0.08}s`} />)}
+              {flows.map((f, i) => <path id={f.id} d={f.d} data-a={f.a} data-b={f.b} class={`fl-path ${f.dash ? 'fl-dash' : ''}`} style={`animation-delay: ${1.3 + i * 0.08}s`} />)}
             </g>
             <g class="packets">
               {flows.flatMap((f) => Array.from({ length: f.n }, (_, k) => (
-                <circle r="3.5" class="pk" opacity="0" filter="url(#glow)">
+                <circle r="3.5" class="pk" data-f={f.id} opacity="0" filter="url(#glow)">
                   <set attributeName="opacity" to="1" begin={`${2 + k * (f.dur / f.n)}s`} />
                   <animateMotion dur={`${f.dur}s`} begin={`${2 + k * (f.dur / f.n)}s`} repeatCount="indefinite" rotate="auto"><mpath href={`#${f.id}`} /></animateMotion>
                 </circle>
               )))}
             </g>
+            <g class="burst" aria-hidden="true"></g>
             {nodes.map((n, i) => (
               <g class="node" data-node={n.slug} style={`animation-delay: ${0.9 + i * 0.12}s`}>
                 <rect class="nd-pulse" x={n.x} y={n.y} width="132" height="58" rx="14" />
@@ -145,7 +148,7 @@ const jsonLd = {
               </g>
             ))}
             <circle class="fl-live" cx="24" cy="482" r="4" />
-            <text class="fl-legend" x="36" y="486">Flux en temps réel</text>
+            <text class="fl-legend" id="fl-legend" x="36" y="486">Flux en temps réel</text>
           </svg>
 
           <div class="reponse" id="reponse" aria-live="polite">
@@ -165,19 +168,23 @@ const jsonLd = {
               </ul>
             </div>
             {SOFTWARE.map((s) => {
-              const k = KITS.find((x) => x.sw === s.slug)!;
+              const k = KITS.find((x) => x.sw === s.slug)!; const e = est[s.slug];
               return (
                 <div class="answer" data-for={s.slug} hidden>
                   <div class="lbl-code">
                     <span class="lbl-big">{s.code}</span>
-                    <span class="lbl-ref"><Fragment set:html={bars(s.slug)} /><span>Réf. KIT-{s.code.replace('&', '')}</span></span>
+                    <span class="lbl-ref"><span class="lbl-hw" data-k="hist" set:html={histSvg(e)} /><span><b data-k="run">{e.n.toLocaleString('fr-FR')}</b> scénarios</span></span>
                   </div>
-                  <span class="ans-t">{s.long}</span>
-                  <dl class="ans-facts" data-est={est[s.slug].slug}>
-                    <div><dt>Budget estimé</dt><dd data-k="budget">{est[s.slug].budget}</dd></div>
-                    <div><dt>Rentabilisé en</dt><dd data-k="pay">{est[s.slug].pay}</dd></div>
+                  <span class="sr-only">{s.long}</span>
+                  <div class={`lbl-stamp lv-${e.level}`} data-k="stamp" aria-hidden="true"><b>{e.stamp}</b></div>
+                  <p class="lbl-verdict" data-k="title">{e.title}</p>
+                  <dl class="ans-facts" data-est={e.slug}>
+                    <div><dt>Budget probable<small>8 cas sur 10</small></dt><dd data-k="budget" data-roll>{e.budget}</dd></div>
+                    <div><dt>Point mort médian<small>après le lancement</small></dt><dd data-k="be" data-roll>{e.be}</dd></div>
+                    <div><dt>Rentabilisé en {e.H} ans<small>part des scénarios</small></dt><dd data-k="p" data-roll>{e.p}</dd></div>
+                    <div class="af-wait"><dt>Chaque mois d’attente<small>gains nets perdus</small></dt><dd data-k="wait" data-roll>{e.wait}</dd></div>
                   </dl>
-                  <a class="ans-adj" href="#simus"><span data-k="note">Profil type.</span> Ajuster à vos volumes</a>
+                  <p class="lbl-time"><i aria-hidden="true"></i><span data-k="time">Calcul complet, profil type.</span> <a href="#simus">Ajuster à vos volumes</a></p>
                   <a class="btn btn-gold ans-cta" href={`/kits/${k.page}/`}>Le kit {s.code}, {SITE.kitPrice}</a>
                   {PERF.has(s.slug)
                     ? <p class="ans-more ans-perf">Le logiciel n’est peut-être pas le premier levier. <a href="/performance/#diagnostic">Faire le diagnostic de performance gratuit</a></p>
@@ -225,7 +232,7 @@ const jsonLd = {
           <div class="ms-row">
             <div><span class="ms-k">Délai</span><strong id="ms-delay"></strong></div>
             <div><span class="ms-k">Coût annuel</span><strong id="ms-rec"></strong></div>
-            <div><span class="ms-k">Rentabilisé en</span><strong id="ms-pay"></strong></div>
+            <div><span class="ms-k">Point mort médian</span><strong id="ms-pay"></strong></div>
           </div>
           <a class="btn ms-cta" id="ms-cta" href="/simulateurs/wms/">Affiner dans le simulateur complet</a>
         </div>
@@ -392,11 +399,48 @@ const jsonLd = {
 
 <script>
   import { SIMS, defaults, simulate, money } from '../lib/sims.js';
+  import { labelData, histSvg } from '../lib/label.js';
+
+  // ---------- Étiquette : le calcul complet du simulateur, relancé dans le navigateur
+  const reduceM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BY_SW: Record<string, any> = Object.fromEntries(Object.values(SIMS).map((m: any) => [m.sw, m]));
+  const saved: Record<string, Record<string, number>> = {};
+  const NUMS = /\d{1,3}(?:[\u00a0\u202f ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
+  const lastKey: Record<string, string> = {};
+  const fillLabel = (sw: string, vals: Record<string, number> | null, animate: boolean) => {
+    const m = BY_SW[sw]; const box = document.querySelector<HTMLElement>(`.answer[data-for="${sw}"]`);
+    if (!m || !box) return 0;
+    const key = JSON.stringify(vals || {}); if (!animate && lastKey[sw] === key) return 0; lastKey[sw] = key;
+    const d = defaults(m); const t0 = performance.now();
+    const L: any = labelData(m, { ...d.i, ...(vals || {}) }, d.a);
+    const ms = performance.now() - t0;
+    const k = (n: string) => box.querySelector<HTMLElement>(`[data-k="${n}"]`)!;
+    (['budget', 'be', 'p', 'wait'] as const).forEach((n) => {
+      const el = k(n); const v = L[n];
+      const tw = (window as any).mlhTween;
+      if (!tw || reduceM) { el.textContent = v; return; }
+      if (animate) el.textContent = v.replace(NUMS, '0');
+      tw(el, v, animate ? 950 : 260);
+    });
+    k('title').textContent = L.title;
+    const st = k('stamp'); st.className = `lbl-stamp lv-${L.level}`; st.querySelector('b')!.textContent = L.stamp;
+    const hw = k('hist'); hw.classList.toggle('still', !animate); hw.innerHTML = histSvg(L);
+    const who = vals && Object.keys(vals).length ? 'selon vos volumes' : 'profil type';
+    const msT = ms < 1 ? 'moins de 1' : String(Math.round(ms));
+    k('time').textContent = `${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms, ${who}.`;
+    const lg = document.getElementById('fl-legend'); if (lg && !box.hidden) lg.textContent = `${m.code} : ${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms dans votre navigateur`;
+    if (animate && !reduceM) {
+      const run = k('run'); const t1 = performance.now();
+      const f = (now: number) => { const p = Math.min(1, (now - t1) / 850); run.textContent = Math.round(L.n * (1 - Math.pow(1 - p, 2))).toLocaleString('fr-FR'); if (p < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    }
+    return ms;
+  };
   // Démonstration des simulateurs : deux curseurs par modèle, résultat en direct
   const msFields = document.getElementById('ms-fields');
   if (msFields) {
     const nf = new Intl.NumberFormat('fr-FR');
-    let cur = 'wms'; let vals: Record<string, number> = {}; const saved: Record<string, Record<string, number>> = {};
+    let cur = 'wms'; let vals: Record<string, number> = {};
     const fromPos = (f: any, p: number) => { if (!f.log) return p; const v = f.min * Math.pow(f.max / f.min, p / 1000); const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(v)) - 1)); const st = Math.max(f.step, mag); return Math.min(f.max, Math.max(f.min, Math.round(v / st) * st)); };
     const toPos = (f: any, v: number) => (f.log ? Math.round((1000 * Math.log(v / f.min)) / Math.log(f.max / f.min)) : v);
     const draw = () => {
@@ -405,18 +449,13 @@ const jsonLd = {
       document.getElementById('ms-budget')!.textContent = `${money(r.low)} à ${money(r.high)}`;
       document.getElementById('ms-tier')!.textContent = r.tier.name;
       document.getElementById('ms-delay')!.textContent = `${Math.round(r.months[0])} à ${Math.round(r.months[1])} mois`;
-      const pay = r.breakEven ? `${r.breakEven} mois` : `Au-delà de ${m.horizon} ans`;
+      const be = r.mc ? r.mc.breakEven.p50 : r.breakEven; const pay = Number.isFinite(be) && be ? `${be} mois` : `Au-delà de ${m.horizon} ans`;
       document.getElementById('ms-pay')!.textContent = pay;
       document.getElementById('ms-rec')!.textContent = r.recurring > 0 ? `${money(r.recurring)} par an` : 'Aucun';
       const cols = ['#2448f5', '#6f8bff', '#a9b8ff', '#d7defd', '#8e8e93', '#48484a', '#c7c7cc'];
       document.getElementById('ms-bar')!.innerHTML = r.parts.filter((p: any) => p[1] > 0).map((p: any, n: number) => `<span title="${p[0]}" style="width:${((p[1] / r.initial) * 100).toFixed(2)}%;background:${cols[n % cols.length]}"></span>`).join('');
       // L'étiquette de l'orientation reprend la même estimation : une seule source de vérité
-      const lab = document.querySelector<HTMLElement>(`.ans-facts[data-est="${m.slug}"]`);
-      if (lab) {
-        lab.querySelector('[data-k="budget"]')!.textContent = `${money(r.low)} à ${money(r.high)}`;
-        lab.querySelector('[data-k="pay"]')!.textContent = pay;
-        const note = lab.parentElement!.querySelector('[data-k="note"]'); if (note && saved[cur]) note.textContent = 'Selon vos volumes.';
-      }
+      fillLabel(m.sw, saved[cur] ? { ...vals } : null, false);
       const q = new URLSearchParams(); Object.entries(vals).forEach(([k, v]) => q.set(k, String(v)));
       (document.getElementById('ms-cta') as HTMLAnchorElement).href = `/simulateurs/${m.slug}/?${q.toString()}`;
     };
@@ -426,7 +465,7 @@ const jsonLd = {
       const fs = m.fields.filter((f: any) => f.type === 'range').slice(0, 2);
       msFields.innerHTML = fs.map((f: any) => `<div class="ms-f"><div class="ms-fh"><label for="ms-${f.id}">${f.label}</label><output id="mo-${f.id}"></output></div><input type="range" id="ms-${f.id}" data-id="${f.id}" min="${f.log ? 0 : f.min}" max="${f.log ? 1000 : f.max}" step="${f.log ? 1 : f.step}" value="${toPos(f, vals[f.id] ?? f.value)}"></div>`).join('');
       const upd = () => { fs.forEach((f: any) => { const v = fromPos(f, Number((document.getElementById(`ms-${f.id}`) as HTMLInputElement).value)); vals[f.id] = v; document.getElementById(`mo-${f.id}`)!.textContent = `${nf.format(v)} ${f.unit}`; }); draw(); };
-      msFields.oninput = () => { upd(); saved[cur] = { ...vals }; draw(); }; upd();
+      msFields.oninput = () => { saved[cur] = saved[cur] || {}; upd(); saved[cur] = { ...vals }; }; upd();
     };
     const select = (slug: string) => {
       if (!SIMS[slug]) return;
@@ -453,11 +492,52 @@ const jsonLd = {
   const panel = document.getElementById('reponse');
   let demo: number | undefined;
   const light = (slug: string, cls: string) => nodes.forEach((n) => n.classList.toggle(cls, n.dataset.node === slug));
+  const flowSvg = document.querySelector<SVGSVGElement>('.flow');
+  const fpaths = Array.from(document.querySelectorAll<SVGPathElement>('.fl-path'));
+  const pks = Array.from(document.querySelectorAll<SVGCircleElement>('.pk'));
+  const burst = document.querySelector<SVGGElement>('.burst');
+  const legend = document.getElementById('fl-legend');
+  const touches = (p: SVGPathElement, slug: string) => slug === 'autre' || p.dataset.a === slug || p.dataset.b === slug;
+  const heat = (slug: string) => {
+    const hot = new Set(fpaths.filter((p) => touches(p, slug)).map((p) => p.id));
+    flowSvg?.classList.toggle('has-sel', !!slug);
+    fpaths.forEach((p) => p.classList.toggle('is-hot', hot.has(p.id)));
+    pks.forEach((c) => c.classList.toggle('is-hot', hot.has(c.dataset.f || '')));
+    return fpaths.filter((p) => hot.has(p.id));
+  };
+  // Comètes : le calcul part du logiciel choisi et se propage dans la chaîne
+  const comets = (slug: string, list: SVGPathElement[]) => {
+    if (reduceM || !burst || !flowSvg || getComputedStyle(flowSvg).display === 'none') return;
+    burst.innerHTML = '';
+    const NS = 'http://www.w3.org/2000/svg'; const items: any[] = [];
+    list.forEach((p) => {
+      const L = p.getTotalLength(); const fwd = slug === 'autre' || p.dataset.a === slug;
+      for (let c = 0; c < 3; c++) {
+        const g = Array.from({ length: 6 }, (_, j) => { const e = document.createElementNS(NS, 'circle'); e.setAttribute('r', String(4.2 - j * 0.55)); e.setAttribute('class', 'cm'); e.setAttribute('opacity', '0'); burst.appendChild(e); return e; });
+        items.push({ p, L, fwd, delay: c * 170, g });
+      }
+    });
+    const t0 = performance.now(); const dur = 950;
+    const f = (now: number) => {
+      let alive = false;
+      items.forEach((it) => it.g.forEach((e: SVGCircleElement, j: number) => {
+        const t = (now - t0 - it.delay) / dur - j * 0.035;
+        if (t < 0) { alive = true; return; }
+        if (t > 1) { e.setAttribute('opacity', '0'); return; }
+        alive = true; const k = 1 - Math.pow(1 - t, 2); const pt = it.p.getPointAtLength(it.L * (it.fwd ? k : 1 - k));
+        e.setAttribute('cx', pt.x.toFixed(1)); e.setAttribute('cy', pt.y.toFixed(1)); e.setAttribute('opacity', ((1 - j * 0.15) * (1 - t * 0.35)).toFixed(2));
+      }));
+      if (alive) requestAnimationFrame(f); else burst.innerHTML = '';
+    };
+    requestAnimationFrame(f);
+  };
   const show = (slug: string, scroll: boolean) => {
-    if (demo) { window.clearInterval(demo); demo = undefined; light('', 'is-demo'); }
+    if (demo) { window.clearInterval(demo); demo = undefined; light('', 'is-demo'); heat(''); }
     answers.forEach((a) => { a.hidden = a.dataset.for !== slug; });
     btns.forEach((b) => { const on = b.dataset.for === slug; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
     light(slug, 'is-on');
+    const hotList = heat(slug); comets(slug, hotList);
+    if (BY_SW[slug]) fillLabel(slug, saved[BY_SW[slug].slug] || null, true); else if (legend) legend.textContent = 'Flux en temps réel';
     const fact = document.querySelector<HTMLElement>(`.answer[data-for="${slug}"] .ans-facts`);
     document.dispatchEvent(new CustomEvent('malaheim:choice', { detail: fact ? fact.dataset.est : null }));
     if (scroll && panel && window.matchMedia('(max-width: 1180px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -475,7 +555,7 @@ const jsonLd = {
     // Démonstration discrète tant que le visiteur n'a pas choisi
     let i = 0;
     const order = nodes.map((n) => n.dataset.node!);
-    window.setTimeout(() => { if (!btns.some((b) => b.classList.contains('is-on'))) { demo = window.setInterval(() => { light(order[i++ % order.length], 'is-demo'); }, 1700); } }, 2200);
+    window.setTimeout(() => { if (!btns.some((b) => b.classList.contains('is-on'))) { demo = window.setInterval(() => { const sl = order[i++ % order.length]; light(sl, 'is-demo'); heat(sl); }, 1700); } }, 2200);
   }
 
   // Compteurs animés à l'apparition
@@ -536,13 +616,21 @@ const jsonLd = {
   .tile-btn.is-on .tb-code { background: var(--cobalt) !important; }
   .tb-t { font-weight: 500; font-size: 16px; line-height: 1.3; letter-spacing: -0.015em; }
 
-  .scene { position: relative; min-height: 640px; }
+  .scene { position: relative; min-height: 680px; }
   .flow { display: block; width: 100%; height: auto; max-height: 600px; }
   .fl-path { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 1.4; stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1.6s var(--ease) forwards; }
   .fl-dash { stroke-dasharray: 3 6; stroke-dashoffset: 0; opacity: 0; animation: fadein 1s 2s forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
   @keyframes fadein { to { opacity: 1; } }
-  .pk { fill: #a9b8ff; }
+  .pk { fill: #a9b8ff; transition: fill-opacity .5s, fill .5s; }
+  .fl-path { transition: stroke .5s, stroke-width .5s, opacity .5s; }
+  .flow.has-sel .fl-path:not(.is-hot) { opacity: .28; }
+  .flow.has-sel .pk:not(.is-hot) { fill-opacity: .18; }
+  .fl-path.is-hot { stroke: rgba(160,178,255,.9); stroke-width: 2; }
+  .pk.is-hot { fill: #fff; }
+  .cm { fill: #dfe5ff; pointer-events: none; }
+  .fl-legend { transition: fill .4s; }
+  .flow.has-sel .fl-legend { fill: rgba(255,255,255,.75); }
   .node { cursor: pointer; opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .9s var(--ease) both; }
   @keyframes pop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
   .nd-box { fill: rgba(255,255,255,.06); stroke: rgba(255,255,255,.16); stroke-width: 1; transition: fill .45s, stroke .45s; }
@@ -559,7 +647,7 @@ const jsonLd = {
   @keyframes blink { 50% { opacity: .25; } }
 
   /* L'étiquette d'expédition */
-  .reponse { position: absolute; right: 0; bottom: 0; width: min(300px, 100%); background: #fff; color: var(--ink); border-radius: 14px; box-shadow: 0 40px 80px -20px rgba(0,0,0,.8); overflow: hidden; scroll-margin-top: 90px; }
+  .reponse { position: absolute; right: 0; bottom: 0; width: min(316px, 100%); background: #fff; color: var(--ink); border-radius: 14px; box-shadow: 0 40px 80px -20px rgba(0,0,0,.8); overflow: hidden; scroll-margin-top: 90px; }
   .reponse::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 16px); }
   .lbl-head { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--ink); margin-top: 5px; }
   .lbl-head div { display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; }
@@ -568,14 +656,42 @@ const jsonLd = {
   .lbl-head strong { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); line-height: 1.15; font-weight: 650; }
   .lbl-head strong :global(.logo-mark) { flex: none; width: 24px; height: auto; }
   .answer[hidden] { display: none !important; }
-  .answer { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
-  .answer:not([data-for='none']) { animation: print .8s cubic-bezier(.2,.8,.2,1) both; }
+  .answer { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+  .answer:not([data-for='none']) { animation: print .8s cubic-bezier(.2,.8,.2,1) both, thud .28s ease-out 1.42s; }
+  @keyframes thud { 0%, 100% { translate: 0 0; } 35% { translate: 0 2px; } }
   @keyframes print { from { clip-path: inset(0 0 100% 0); transform: translateY(-14px); } to { clip-path: inset(0 0 0 0); transform: none; } }
   .lbl-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -16px 2px; padding: 12px 16px; border-bottom: 1px dashed var(--ink); }
   .lbl-big { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: -0.045em; color: var(--ink); }
   .lbl-wait { font-size: 22px; color: var(--dim); }
   .lbl-ref { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; color: var(--ink); font-size: 11px; font-weight: 600; text-align: right; }
   .lbl-ref :global(.lbl-bars) { width: 100px; height: 28px; }
+  .answer[data-for='none'] .lbl-ref { position: relative; }
+  .answer[data-for='none'] .lbl-ref::after { content: ''; position: absolute; left: -6px; right: -6px; top: 0; height: 2px; border-radius: 2px; background: #ff3b30; box-shadow: 0 0 10px 1px rgba(255,59,48,.8); animation: laser 2.4s ease-in-out infinite; }
+  @keyframes laser { 0%, 100% { transform: translateY(0); opacity: .2; } 50% { transform: translateY(27px); opacity: 1; } }
+  .lbl-ref b { font-variant-numeric: tabular-nums; }
+  .lbl-hw { display: block; line-height: 0; }
+  .lbl-hw :global(.lbl-hist) { width: 128px; height: 34px; }
+  .lbl-hw :global(.hb-in) { fill: var(--ink); }
+  .lbl-hw :global(.hb-out) { fill: #b4b4bb; }
+  .lbl-hw :global(rect) { transform-box: fill-box; transform-origin: 50% 100%; }
+  .answer:not([hidden]) .lbl-hw:not(.still) :global(rect) { animation: hgrow .5s var(--ease) both; animation-delay: calc(.25s + var(--k) * 22ms); }
+  @keyframes hgrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .lbl-stamp { position: absolute; right: 14px; top: 84px; z-index: 2; pointer-events: none; transform: rotate(-9deg); padding: 6px 10px; border-radius: 7px; color: #138a4b;
+    border: 2.5px solid currentColor; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px currentColor; background: rgba(255,255,255,.65); mix-blend-mode: multiply; }
+  .lbl-stamp b { display: block; font-size: 12.5px; line-height: 1; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+  .lbl-stamp.lv-prep { color: #b26a00; } .lbl-stamp.lv-wait { color: #c62828; }
+  .answer:not([hidden]) .lbl-stamp { animation: stamp .45s cubic-bezier(.3,1.5,.5,1) 1.15s both; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-16deg) scale(2.6); } 55% { opacity: 1; } to { opacity: 1; transform: rotate(-9deg) scale(1); } }
+  .lbl-verdict { margin: 0; padding-right: 118px; min-height: 2.6em; font-size: 14px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; color: var(--ink); }
+  .lbl-time { margin: -2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; line-height: 1.35; color: var(--dim); }
+  .lbl-time i { width: 6px; height: 6px; border-radius: 50%; background: #30d158; flex: none; }
+  .lbl-time a { font-weight: 600; }
+  .answer .ans-facts { display: block; margin: -2px 0 0; border-top: 1px solid var(--ink); }
+  .answer .ans-facts div { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border-radius: 0; padding: 7px 0; border-bottom: 1px dotted #9a9aa2; }
+  .answer .ans-facts dt { display: flex; flex-direction: column; font-size: 12.5px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .answer .ans-facts dt small { font-size: 10.5px; font-weight: 500; color: var(--dim); }
+  .answer .ans-facts dd { margin: 0; font-size: 14.5px; font-weight: 750; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .answer .ans-facts .af-wait dd { color: #c62828; }
   .ans-t { font-weight: 700; font-size: 17px; line-height: 1.25; letter-spacing: -0.02em; color: var(--ink); }
   .ans-d { margin: 0; color: var(--muted); font-size: 14px; }
   .ans-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -742,5 +858,6 @@ const jsonLd = {
     .fl-path { stroke-dashoffset: 0; animation: none; }
     .fl-dash { opacity: 1; animation: none; }
     .node { opacity: 1; animation: none; }
+    .answer, .lbl-stamp, .lbl-hw :global(rect), .answer[data-for='none'] .lbl-ref::after { animation: none !important; }
   }
 </style>

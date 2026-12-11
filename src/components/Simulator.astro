@@ -29,7 +29,7 @@ const EX = (() => {
   const ser = (arr: number[]) => arr.filter((_, k) => k % step === 0 || k === arr.length - 1);
   const cc = ser(r.cumCost), cg = ser(r.cumGain); const cmax = Math.max(...cc, ...cg, 1);
   const line = (arr: number[]) => arr.map((v, k) => `${((k / (arr.length - 1)) * W).toFixed(1)},${(Hh - (v / cmax) * Hh).toFixed(1)}`).join(' ');
-  const beX = r.breakEven ? (r.breakEven / r.cumCost.length) * W : null;
+  const beX = null as number | null;
   const dom = [mc.hist.lo, mc.hist.hi]; const px = (v: number) => Math.max(0, Math.min(100, ((v - dom[0]) / (dom[1] - dom[0] || 1)) * 100));
   const b0 = (A.bench || [])[0];
   let mkt = null as any;
@@ -46,7 +46,7 @@ const EX = (() => {
     verdict: A.verdict, pWithin: Math.round(mc.pWithin * 100),
     budget: rng(mc.budget.p10, mc.budget.p90), central: money(r.initial), p90: money(mc.budget.p90), bl: px(mc.budget.p10), bw: px(mc.budget.p90) - px(mc.budget.p10), bc: px(r.initial),
     over: Math.round(mc.pOver * 100), hist, W, Hh,
-    be: r.breakEven, net: money(r.net), netNeg: r.net < 0, costLine: line(cc), gainLine: line(cg), beX,
+    be: Number.isFinite(mc.breakEven.p50) ? mc.breakEven.p50 : null, net: money(mc.net.p50), netNeg: mc.net.p50 < 0, costLine: line(cc), gainLine: line(cg), beX,
     mkt, wait: money(wm), waitYear: money(A.inaction.year), waitBars: Array.from({ length: 12 }, (_, k) => (k + 1) / 12),
     ex, factor: A.sens && A.sens[0] ? A.sens[0].label : '',
   };
@@ -113,7 +113,7 @@ const H = model.horizon;
           <span class="sx-tk">Retour sur investissement</span>
           <b class="sx-tv">{EX.be ? `${EX.be} mois` : 'Non atteint'}</b>
           <svg class="sx-tsvg" viewBox={`0 0 ${EX.W} ${EX.Hh}`} preserveAspectRatio="none" aria-hidden="true"><polyline points={EX.costLine} class="c" pathLength="1" /><polyline points={EX.gainLine} class="g" pathLength="1" />{EX.beX && <line x1={EX.beX} x2={EX.beX} y1="0" y2={EX.Hh} class="be" />}</svg>
-          <span class="sx-ts">Point mort après le lancement. Valeur nette à {H} ans : {EX.net}</span>
+          <span class="sx-ts">Point mort médian des 1&#8239;000 scénarios, après le lancement. Valeur nette médiane à {H} ans : {EX.net}</span>
         </a>
         {EX.mkt && (
           <a class="sx-tile" style="--i: 4" href="#marche">

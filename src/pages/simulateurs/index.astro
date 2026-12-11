@@ -20,7 +20,7 @@ const lags = ['', 'lag1', 'lag2'];
         <div class="sh-ex">
           <span class="sh-exk">Exemple avec les réponses par défaut</span>
           <span class="sh-exv">{money(r.low)} à {money(r.high)}</span>
-          <span class="sh-exs">{r.breakEven ? `Rentabilisé en ${r.breakEven} mois` : `Délai ${Math.round(r.months[0])} à ${Math.round(r.months[1])} mois`}</span>
+          <span class="sh-exs">{r.mc && Number.isFinite(r.mc.breakEven.p50) ? `Point mort médian : ${r.mc.breakEven.p50} mois` : r.breakEven ? `Rentabilisé en ${r.breakEven} mois` : `Délai ${Math.round(r.months[0])} à ${Math.round(r.months[1])} mois`}</span>
         </div>
         <span class="sh-go">Lancer le simulateur</span>
       </a>
