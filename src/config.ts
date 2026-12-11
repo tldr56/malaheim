@@ -5,8 +5,9 @@ export const SITE = {
   tagline: 'Le bon logiciel supply chain, choisi sur des chiffres',
   author: 'Robin Thomas-Le Déoré',
   url: 'https://www.malaheim.com',
-  // Lien de paiement Stripe du kit (Payment Link Stripe, vide tant que la SASU n'est pas immatriculée).
-  kitCheckoutUrl: '',
+  // Achat d'un kit : l'espace client ouvre le paiement Stripe pour la famille ajoutée à la fin de l'adresse,
+  // puis le kit y reste téléchargeable (Worker, /api/kit/download). Vide = vente fermée, bouton vers le contact.
+  kitCheckoutUrl: '/compte/?acheter=',
   // Lien de reservation Cal.com pour l'appel de 30 minutes (agenda Google Workspace de rtld@malaheim.com).
   bookingUrl: 'https://cal.com/malaheim-consulting',
   // Adresse d'action du formulaire Brevo (copiee depuis le formulaire cree dans Brevo).

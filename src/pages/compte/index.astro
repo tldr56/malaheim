@@ -4,10 +4,13 @@ import Base from '../../layouts/Base.astro';
 import { SITE } from '../../config';
 import ConsentDialog from '../../components/ConsentDialog.astro';
 import { SIM_LIST } from '../../lib/sims.js';
+import { KITS } from '../../config';
 const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
+// Kits proposés dans l'espace : famille (clé des simulateurs), code, nom, page de présentation
+const kitList = SIM_LIST.map((m) => { const k = KITS.find((x) => x.sw === m.sw)!; return { sim: m.slug, code: k.code, name: m.name, page: `/kits/${k.page}/`, reqs: k.reqs }; });
 ---
 <Base title="Mon espace client" description="Votre espace client Malaheim : simulations, dossiers de décision, crédits et formules." noindex>
-  <section class="ac wrap" id="ac" data-names={JSON.stringify(names)}>
+  <section class="ac wrap" id="ac" data-names={JSON.stringify(names)} data-kits={JSON.stringify(kitList)} data-kitprice={SITE.kitPrice}>
     <header class="ac-head">
       <div>
         <p class="ac-k">Espace client</p>
@@ -42,6 +45,11 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
         <div class="ac-tile"><span>Formule</span><b id="t-plan"></b><small id="t-plan-s"></small></div>
         <div class="ac-tile"><span>Simulation offerte</span><b id="t-free"></b><small id="t-free-s"></small></div>
       </div>
+
+      <h2 class="ac-h2" id="kits">Mes kits de consultation</h2>
+      <p class="ac-kintro" id="ac-kintro"></p>
+      <div class="ac-kits" id="ac-kits"></div>
+      <p class="ac-err" id="ac-kmsg" role="status"></p>
 
       <h2 class="ac-h2">Mes simulations</h2>
       <div class="ac-list" id="ac-list"></div>
@@ -86,6 +94,7 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
 <script>
   const $ = (id: string) => document.getElementById(id)!;
   const names = JSON.parse($('ac').dataset.names || '{}');
+  const kitList = JSON.parse($('ac').dataset.kits || '[]'); const kitPrice = $('ac').dataset.kitprice || '';
   const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const dfr = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const api = async (path: string, data?: any) => {
@@ -119,7 +128,16 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
           ${s.dossier ? `<a class="ac-btn ac-sm" href="/dossier/?id=${esc(s.id)}">Ouvrir le dossier</a>` : `<button type="button" class="ac-btn ac-sm ac-ghost" data-unlock="${esc(s.id)}">Débloquer le dossier</button>`}
         </div>
       </div>`).join('') : `<p class="ac-empty">Aucune simulation pour l’instant. <a href="/simulateurs/">Choisissez un simulateur</a> : la première simulation complète est offerte.</p>`;
-    $('ac-brand').hidden = !a.pro;
+    const kk = me.kits || { owned: [], discount: [] };
+    const owned = kitList.filter((k: any) => kk.owned.includes(k.sim));
+    $('ac-kintro').textContent = owned.length ? 'Vos kits restent téléchargeables ici à tout moment, en Word modifiable et en PDF.' : 'Achetez un kit : il est téléchargeable ici aussitôt le paiement confirmé, en Word modifiable et en PDF.';
+    $('ac-kits').innerHTML = kitList.map((k: any) => {
+      const has = kk.owned.includes(k.sim); const off = kk.discount.includes(k.sim);
+      return `<div class="ac-kit ${has ? 'own' : ''}">
+        <div class="ac-kh"><span class="ac-kc">${esc(k.code)}</span><b>${esc(k.name)}</b><small>${k.reqs} exigences, édition Expert</small></div>
+        ${has ? `<div class="ac-kd"><a class="ac-btn ac-sm" href="/api/kit/download?kit=${esc(k.sim)}&format=docx">Word</a><a class="ac-btn ac-sm ac-ghost" href="/api/kit/download?kit=${esc(k.sim)}&format=pdf">PDF</a></div>`
+          : `<div class="ac-kd"><a class="ac-link" href="${esc(k.page)}">Voir le contenu</a><button type="button" class="ac-btn ac-sm" data-kit="${esc(k.sim)}">Acheter, ${esc(kitPrice)}</button></div>${off ? '<small class="ac-off">Votre simulation avec dossier est déduite du prix</small>' : ''}`}
+      </div>`; }).join('');
     if (a.pro) { ($('ac-cab') as HTMLInputElement).value = a.cabinet || ''; logo = me.logo || ''; showLogo(); }
   };
   const showLogo = () => { const img = $('ac-limg') as HTMLImageElement; img.hidden = !logo; if (logo) img.src = logo; $('ac-ldel').hidden = !logo; };
@@ -131,14 +149,17 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
     return me.account;
   };
 
-  const checkout = async (product: string, simId = '') => {
-    const ask = (window as any).mlhConsent; if (ask && !(await ask())) { $('ac-bmsg').textContent = ''; return; }
-    $('ac-bmsg').textContent = 'Ouverture du paiement sécurisé…';
-    const j = await api('/api/checkout', { product, simId, back: simId ? `/dossier/?id=${simId}` : '/compte/', consent: true });
+  const checkout = async (product: string, simId = '', kit = '') => {
+    const out = kit ? 'ac-kmsg' : 'ac-bmsg';
+    const ask = (window as any).mlhConsent; if (ask && !(await ask())) { $(out).textContent = ''; return; }
+    $(out).textContent = 'Ouverture du paiement sécurisé…';
+    const j = await api('/api/checkout', { product, simId, kit, back: simId ? `/dossier/?id=${simId}` : kit ? '/compte/#kits' : '/compte/', consent: true });
     if (j.ok && j.url) { location.href = j.url; return; }
-    $('ac-bmsg').innerHTML = j.reason === 'not_configured' ? 'Le paiement en ligne ouvre très prochainement. Écrivez-nous à <a href="mailto:contact@malaheim.com">contact@malaheim.com</a> en attendant.' : esc(j.error || 'Le paiement n’a pas pu s’ouvrir.');
+    if (j.owned) { $(out).textContent = j.error; return; }
+    $(out).innerHTML = j.reason === 'not_configured' ? 'Le paiement en ligne ouvre très prochainement. Écrivez-nous à <a href="mailto:contact@malaheim.com">contact@malaheim.com</a> en attendant.' : esc(j.error || 'Le paiement n’a pas pu s’ouvrir.');
   };
   document.querySelectorAll<HTMLElement>('[data-buy]').forEach((b) => b.addEventListener('click', () => checkout(b.dataset.buy!)));
+  $('ac-kits').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('[data-kit]') as HTMLElement | null; if (b) checkout('kit', '', b.dataset.kit!); });
   $('ac-list').addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest('[data-unlock]') as HTMLElement | null; if (!b) return;
     const id = b.dataset.unlock!;
@@ -167,6 +188,7 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
     const j = await api('/api/auth/verify', { email, code });
     if (!j.ok) { $('ac-cmsg').textContent = j.error || 'Code incorrect.'; return; }
     if (retour) { location.href = retour; return; }
+    if (params.get('acheter')) { location.reload(); return; }
     await load();
   });
   $('ac-out').addEventListener('click', async () => { await api('/api/auth/logout', {}); location.href = '/compte/'; });
@@ -189,12 +211,25 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
       msg('Confirmation de votre paiement…');
       const j = await api(`/api/checkout/confirm?session_id=${encodeURIComponent(pay)}`);
       if (j.ok) {
-        msg(j.product === 'pro' ? 'Paiement confirmé : votre Pass Pro est actif pour 12 mois.' : j.product === 'pack' ? 'Paiement confirmé : 5 crédits ont été ajoutés à votre compte.' : 'Paiement confirmé : votre crédit est disponible.');
-        history.replaceState(null, '', '/compte/');
+        msg(j.product === 'kit' ? 'Paiement confirmé : votre kit est prêt. Téléchargez-le ci-dessous, en Word et en PDF. La facture part par e-mail.' : j.product === 'pro' ? 'Paiement confirmé : votre Pass Pro est actif pour 12 mois.' : j.product === 'pack' ? 'Paiement confirmé : 5 crédits ont été ajoutés à votre compte.' : 'Paiement confirmé : votre crédit est disponible.');
+        history.replaceState(null, '', j.product === 'kit' ? '/compte/#kits' : '/compte/');
         if (retour && retour !== '/compte/') { setTimeout(() => { location.href = retour; }, 1400); }
       } else msg(esc(j.error || 'Paiement non confirmé pour l’instant. Actualisez la page dans quelques secondes.'));
     }
     await load();
+    // Achat lancé depuis une page de kit : /compte/?acheter=<famille>
+    const want = params.get('acheter') || '';
+    if (want && kitList.some((k: any) => k.sim === want)) {
+      if (me && me.account) {
+        history.replaceState(null, '', '/compte/#kits');
+        $('kits').scrollIntoView({ block: 'start' });
+        if ((me.kits || { owned: [] }).owned.includes(want)) $('ac-kmsg').textContent = 'Ce kit est déjà dans votre espace : téléchargez-le ci-dessous.';
+        else checkout('kit', '', want);
+      } else {
+        const k = kitList.find((x: any) => x.sim === want);
+        $('ac-lmsg').textContent = ''; msg(`Pour acheter le kit ${esc(k.code)}, connectez-vous ou créez votre compte avec votre e-mail : le kit y restera téléchargeable.`);
+      }
+    }
   })();
 </script>
 
@@ -244,5 +279,17 @@ const names = Object.fromEntries(SIM_LIST.map((m) => [m.slug, m.name]));
   .ac-offer ul { margin: 4px 0 14px; padding-left: 18px; color: var(--text); font-size: 14.5px; line-height: 1.5; flex: 1; }
   .ac-feat { background: #000; color: #fff; } .ac-feat ul { color: rgba(255,255,255,.75); } .ac-feat .ac-btn { background: #fff; color: #000 !important; }
   .ac-bcard { max-width: 560px; } .ac-bcard > div:not(.ac-prev) { display: flex; flex-direction: column; gap: 6px; } .ac-bcard input { width: 100%; box-sizing: border-box; }
+  .ac-kintro { margin: -6px 0 14px; color: var(--muted); }
+  #kits { scroll-margin-top: 110px; }
+  .ac-kits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .ac-kits { grid-template-columns: 1fr; } }
+  .ac-kit { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: 22px; background: var(--pearl); }
+  .ac-kit.own { background: #000; color: #fff; } .ac-kit.own small { color: rgba(255,255,255,.6); } .ac-kit.own .ac-btn { background: #fff; color: #000 !important; } .ac-kit.own .ac-ghost { background: transparent; color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+  .ac-kh { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+  .ac-kh small { grid-column: 2; font-size: 13px; color: var(--muted); }
+  .ac-kc { grid-row: span 2; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #000; color: #fff; }
+  .ac-kit.own .ac-kc { background: #fff; color: #000; }
+  .ac-kd { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ac-off { font-size: 12.5px; font-weight: 600; color: #1a7f37; }
   .ac-prev { display: flex; align-items: center; gap: 16px; } .ac-prev img { max-height: 56px; max-width: 220px; object-fit: contain; background: #fff; padding: 6px 10px; border-radius: 10px; }
 </style>

@@ -9,19 +9,22 @@
 //   /api/checkout, /checkout/confirm, /stripe/webhook   paiements Stripe
 //   /api/dossier               contexte d'un dossier de décision appartenant au compte
 //   /api/account/brand         nom et logo du cabinet (Pass Pro)
+//   /api/kit/download          téléchargement d'un kit acheté (Word ou PDF), réservé au compte acheteur
 //
 // Base de données : D1, liée sous le nom DB (créée automatiquement au premier déploiement).
 // Secrets (Cloudflare, Worker malaheim, Settings, Variables and Secrets) :
 //   LEADS_URL, LEADS_TOKEN    script Google (Sheet des contacts, envoi des codes et des e-mails)
 //   STRIPE_SECRET_KEY         clé Stripe : clé restreinte rk_ conseillée en production (sk_ accepté)
 //   STRIPE_WEBHOOK_SECRET     secret de signature du webhook Stripe (indispensable en production)
+//   KIT_KEY                   clé AES-256 (base64) qui déchiffre les fichiers des kits rangés dans public/k/.
+//                             Le dépôt est public : les fichiers y sont chiffrés, la clé n'existe que dans Cloudflare.
 // Variables :
 //   STRIPE_TAX = auto         active Stripe Tax : prix HT, TVA calculée par Stripe (autoliquidation pour
 //                             les entreprises de l'UE avec numéro de TVA). Ne l'activer qu'après avoir
 //                             saisi l'adresse du siège et l'immatriculation France dans Stripe, Tax.
 //   Montants HT avec STRIPE_TAX=auto, en centimes : PRICE_CREDIT_HT_CENTS (1900), PRICE_PACK_HT_CENTS (6900),
-//   PRICE_PRO_HT_CENTS (39000). Sans STRIPE_TAX, montants TTC fixes : PRICE_CREDIT_CENTS (2280),
-//   PRICE_PACK_CENTS (8280), PRICE_PRO_CENTS (46800).
+//   PRICE_PRO_HT_CENTS (39000), PRICE_KIT_HT_CENTS (14900). Sans STRIPE_TAX, montants TTC fixes : PRICE_CREDIT_CENTS (2280),
+//   PRICE_PACK_CENTS (8280), PRICE_PRO_CENTS (46800), PRICE_KIT_CENTS (17880).
 // Chaque paiement crée un client Stripe et une facture numérotée envoyée par e-mail (mentions légales
 // de la facture : Stripe, Settings, Invoices).
 
@@ -33,7 +36,15 @@ const PRODUCTS = {
   credit: { env: 'PRICE_CREDIT_CENTS', def: 2280, ht: 1900, name: 'Simulation complète avec dossier de décision', desc: 'Une simulation complète, réglable pendant 7 jours, avec son dossier de décision (PDF et modèle Excel).' },
   pack: { env: 'PRICE_PACK_CENTS', def: 8280, ht: 6900, name: 'Pack de 5 simulations avec dossiers', desc: 'Cinq simulations complètes avec leurs dossiers de décision, valables 12 mois.' },
   pro: { env: 'PRICE_PRO_CENTS', def: 46800, ht: 39000, name: 'Pass Pro, 12 mois', desc: 'Simulations et dossiers illimités pendant 12 mois, dossiers à votre nom et à votre logo.' },
+  kit: { env: 'PRICE_KIT_CENTS', def: 17880, ht: 14900, name: 'Kit de consultation', desc: 'Kit de consultation, édition Expert : cahier des charges, scénarios de démonstration, grille de dépouillement, check-list contractuelle et plan de recette, en Word et en PDF.' },
 };
+// Kits : famille (clé des simulateurs) vers son nom et ses fichiers chiffrés dans public/k/
+const KITS = {
+  wms: 'WMS', tms: 'TMS', erp: 'ERP', automatisation: 'automatisation et WCS', oms: 'OMS et commerce unifié', planification: 'S&OP et planification', donnees: 'données et pilotage',
+};
+const KIT_FILES = {"wms.pdf": "wms-pdf-36653c947971.bin", "wms.docx": "wms-docx-21b10c5da7ee.bin", "tms.pdf": "tms-pdf-dbf600e33143.bin", "tms.docx": "tms-docx-ae274240c70f.bin", "erp.pdf": "erp-pdf-d63203047092.bin", "erp.docx": "erp-docx-1b85342de945.bin", "automatisation.pdf": "automatisation-pdf-00954a17552a.bin", "automatisation.docx": "automatisation-docx-424017350829.bin", "oms.pdf": "oms-pdf-73f80c644ec7.bin", "oms.docx": "oms-docx-37c6eece1a6d.bin", "planification.pdf": "planification-pdf-85d1a7755547.bin", "planification.docx": "planification-docx-016ed9178f3f.bin", "donnees.pdf": "donnees-pdf-671e28dc9f44.bin", "donnees.docx": "donnees-docx-c2acf9d6d864.bin"};
+const KIT_SAVE = { wms: 'WMS', tms: 'TMS', erp: 'ERP', automatisation: 'WCS', oms: 'OMS', planification: 'SOP', donnees: 'DONNEES' };
+const DISCOUNT_WINDOW = 183 * DAY; // une simulation payée avec dossier est déduite du kit de la même famille sous six mois
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const frDate = (t) => { const d = new Date(t); return `${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
@@ -211,8 +222,10 @@ async function logout(req, env) {
 async function me(req, env) {
   const a = await account(req, env);
   if (!a) return json({ ok: true, account: null });
-  const rows = await (await db(env)).prepare('SELECT * FROM sims WHERE email = ? ORDER BY created DESC LIMIT 100').bind(a.email).all();
-  return json({ ok: true, account: view(a), sims: (rows.results || []).map((s) => simView(s)), logo: a.logo || '' });
+  const D = await db(env);
+  const rows = await D.prepare('SELECT * FROM sims WHERE email = ? ORDER BY created DESC LIMIT 100').bind(a.email).all();
+  const k = await kitState(D, a);
+  return json({ ok: true, account: view(a), sims: (rows.results || []).map((s) => simView(s)), logo: a.logo || '', kits: k });
 }
 
 // ---------------------------------------------------------------- Droits d'accès aux simulations
@@ -286,26 +299,45 @@ const amount = (env, p) => taxAuto(env)
   ? parseInt(env[htEnv(p)] || PRODUCTS[p].ht, 10)
   : parseInt(env[PRODUCTS[p].env] || (p === 'credit' && env.DOSSIER_AMOUNT_CENTS) || PRODUCTS[p].def, 10);
 
+// Kits achetés par le compte, et familles où une simulation payée avec dossier donne droit à la remise
+async function kitState(D, a) {
+  const own = await D.prepare("SELECT sim, created FROM purchases WHERE email = ? AND product = 'kit'").bind(a.email).all();
+  const owned = (own.results || []).map((r) => r.sim).filter((x) => KITS[x]);
+  const paid = await D.prepare("SELECT DISTINCT sim FROM sims WHERE email = ? AND dossier = 1 AND kind = 'paid' AND created > ?").bind(a.email, Date.now() - DISCOUNT_WINDOW).all();
+  const discount = (paid.results || []).map((r) => r.sim).filter((x) => KITS[x] && !owned.includes(x));
+  return { owned, discount };
+}
+
 async function checkout(req, env) {
   if (req.method !== 'POST' || !sameOrigin(req)) return json({ ok: false }, 405);
   const a = await account(req, env); if (!a) return json({ ok: false, need: 'auth' }, 401);
   let d; try { d = await body(req); } catch { return json({ ok: false }, 400); }
   const product = PRODUCTS[d.product] ? d.product : 'credit';
+  const kit = product === 'kit' ? clean(d.kit, 20) : '';
+  if (product === 'kit' && !KITS[kit]) return json({ ok: false, error: 'Kit inconnu.' }, 400);
+  let off = 0;
+  if (product === 'kit') {
+    const st = await kitState(await db(env), a);
+    if (st.owned.includes(kit)) return json({ ok: false, owned: true, error: 'Ce kit est déjà dans votre espace : téléchargez-le ci-dessous.' });
+    if (st.discount.includes(kit)) off = amount(env, 'credit');
+  }
+  const label = product === 'kit' ? `Kit de consultation ${KITS[kit]}, édition Expert` : PRODUCTS[product].name;
   // Accès immédiat demandé et renonciation au droit de rétractation, cochés avant le paiement (L221-28, 13°)
   if (d.consent !== true) return json({ ok: false, reason: 'consent', error: 'Cochez la case d’accès immédiat pour continuer.' }, 400);
   if (!env.STRIPE_SECRET_KEY) return json({ ok: false, reason: 'not_configured' });
   const host = new URL(req.url).origin;
-  const back = /^\/[A-Za-z0-9/_?=&.%-]*$/.test(String(d.back || '')) ? d.back : '/compte/';
+  const back = /^\/[A-Za-z0-9/_?=&.%#-]*$/.test(String(d.back || '')) ? d.back : '/compte/';
   const p = new URLSearchParams();
   p.set('mode', 'payment'); p.set('locale', 'fr'); p.set('customer_email', a.email);
   p.set('line_items[0][quantity]', '1');
   p.set('line_items[0][price_data][currency]', 'eur');
-  p.set('line_items[0][price_data][unit_amount]', String(amount(env, product)));
-  p.set('line_items[0][price_data][product_data][name]', PRODUCTS[product].name);
-  p.set('line_items[0][price_data][product_data][description]', PRODUCTS[product].desc);
+  p.set('line_items[0][price_data][unit_amount]', String(Math.max(0, amount(env, product) - off)));
+  p.set('line_items[0][price_data][product_data][name]', label);
+  p.set('line_items[0][price_data][product_data][description]', off ? `${PRODUCTS[product].desc} Prix de votre simulation avec dossier déduit.` : PRODUCTS[product].desc);
   p.set('success_url', `${host}/compte/?paiement={CHECKOUT_SESSION_ID}&retour=${encodeURIComponent(back)}`);
   p.set('cancel_url', `${host}${back}`);
-  p.set('metadata[email]', a.email); p.set('metadata[product]', product); p.set('metadata[sim]', clean(d.simId, 40));
+  p.set('metadata[email]', a.email); p.set('metadata[product]', product); p.set('metadata[sim]', product === 'kit' ? kit : clean(d.simId, 40));
+  if (off) p.set('metadata[remise]', String(off));
   p.set('metadata[acces_immediat]', new Date().toISOString());
   p.set('billing_address_collection', 'required');
   p.set('tax_id_collection[enabled]', 'true');
@@ -313,7 +345,7 @@ async function checkout(req, env) {
   // Client Stripe et facture numérotée pour chaque paiement (envoyée par e-mail si activé dans Stripe)
   p.set('customer_creation', 'always');
   p.set('invoice_creation[enabled]', 'true');
-  p.set('invoice_creation[invoice_data][description]', PRODUCTS[product].name);
+  p.set('invoice_creation[invoice_data][description]', label);
   p.set('invoice_creation[invoice_data][metadata][product]', product);
   p.set('invoice_creation[invoice_data][metadata][acces_immediat]', p.get('metadata[acces_immediat]'));
   // Stripe Tax : prix HT, TVA ajoutée selon le client (20 % en France, autoliquidation entreprise UE)
@@ -321,7 +353,7 @@ async function checkout(req, env) {
     p.set('automatic_tax[enabled]', 'true');
     p.set('line_items[0][price_data][tax_behavior]', 'exclusive');
   }
-  p.set('custom_text[submit][message]', 'Accès immédiat dans votre espace client. Vous avez demandé cet accès immédiat et renoncé au droit de rétractation (article L221-28, 13° du Code de la consommation). Conditions de vente sur malaheim.com.');
+  p.set('custom_text[submit][message]', product === 'kit' ? 'Téléchargement immédiat en Word et en PDF dans votre espace client. Vous avez demandé cet accès immédiat et renoncé au droit de rétractation (article L221-28, 13° du Code de la consommation). Conditions de vente sur malaheim.com.' : 'Accès immédiat dans votre espace client. Vous avez demandé cet accès immédiat et renoncé au droit de rétractation (article L221-28, 13° du Code de la consommation). Conditions de vente sur malaheim.com.');
   const r = await stripe(env, 'checkout/sessions', p.toString());
   const s = await r.json().catch(() => ({}));
   if (!r.ok || !s.url) { console.log('Stripe a refusé la session', r.status, JSON.stringify(s.error || {})); return json({ ok: false, reason: 'stripe' }); }
@@ -336,7 +368,8 @@ async function apply(env, s, origin, ctx) {
   const ins = await D.prepare('INSERT OR IGNORE INTO purchases (session, email, product, amount, created, sim) VALUES (?, ?, ?, ?, ?, ?)').bind(s.id, email, product, s.amount_total || 0, now, md.sim || '').run();
   const fresh = ins.meta && ins.meta.changes > 0;
   if (fresh) {
-    if (product === 'pro') await D.prepare('UPDATE accounts SET pro_until = MAX(pro_until, ?) + ? WHERE email = ?').bind(now, 365 * DAY, email).run();
+    if (product === 'kit') { /* le droit de téléchargement est la ligne d'achat elle-même */ }
+    else if (product === 'pro') await D.prepare('UPDATE accounts SET pro_until = MAX(pro_until, ?) + ? WHERE email = ?').bind(now, 365 * DAY, email).run();
     else {
       const n = product === 'pack' ? 5 : 1;
       await D.prepare('UPDATE accounts SET credits = (CASE WHEN credits_until > 0 AND credits_until < ? THEN 0 ELSE credits END) + ?, credits_until = MAX(credits_until, ?) WHERE email = ?').bind(now, n, now + 365 * DAY, email).run();
@@ -350,7 +383,7 @@ async function apply(env, s, origin, ctx) {
     // Ligne « Ventes » et e-mails en arrière-plan : la réponse à Stripe ou au client n'attend pas Google
     const send = google(env, {
       type: 'achat', session: s.id, ref: s.id.slice(-8).toUpperCase(), email, name: a ? a.name : '', company: a ? a.company : '',
-      code: PRODUCTS[product].name, amount: (s.amount_total || 0) / 100, link: `${origin}/compte/`,
+      code: product === 'kit' ? `Kit de consultation ${KITS[md.sim] || ''}` : PRODUCTS[product].name, amount: (s.amount_total || 0) / 100, link: product === 'kit' ? `${origin}/compte/#kits` : `${origin}/compte/`,
     });
     if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send;
   }
@@ -410,12 +443,36 @@ async function brand(req, env) {
   return json({ ok: true });
 }
 
+// ---------------------------------------------------------------- Téléchargement des kits
+let kitKey = null;
+async function kitDownload(req, env) {
+  const a = await account(req, env);
+  const u = new URL(req.url);
+  if (!a) return Response.redirect(`${u.origin}/compte/?retour=${encodeURIComponent('/compte/#kits')}`, 302);
+  const kit = clean(u.searchParams.get('kit'), 20); const fmt = u.searchParams.get('format') === 'docx' ? 'docx' : 'pdf';
+  if (!KITS[kit]) return json({ ok: false, error: 'Kit inconnu.' }, 404);
+  const D = await db(env);
+  const own = await D.prepare("SELECT session FROM purchases WHERE email = ? AND product = 'kit' AND sim = ?").bind(a.email, kit).first();
+  if (!own) return json({ ok: false, error: 'Ce kit n’est pas dans votre espace.' }, 403);
+  if (!env.KIT_KEY) { console.log('KIT_KEY absente : téléchargement impossible', kit); return json({ ok: false, error: 'Téléchargement momentanément indisponible. Écrivez-nous à contact@malaheim.com : nous vous envoyons le kit aussitôt.' }, 503); }
+  const f = await env.ASSETS.fetch(new Request(`${u.origin}/k/${KIT_FILES[`${kit}.${fmt}`]}`));
+  if (!f.ok) return json({ ok: false, error: 'Fichier introuvable.' }, 500);
+  const buf = new Uint8Array(await f.arrayBuffer());
+  if (!kitKey) kitKey = await crypto.subtle.importKey('raw', Uint8Array.from(atob(env.KIT_KEY.trim()), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12), additionalData: new TextEncoder().encode(`${kit}.${fmt}`) }, kitKey, buf.slice(12)); }
+  catch { kitKey = null; console.log('Déchiffrement du kit impossible (KIT_KEY différente ?)', kit, fmt); return json({ ok: false, error: 'Téléchargement momentanément indisponible. Écrivez-nous à contact@malaheim.com.' }, 500); }
+  const name = `Malaheim-Kit-${KIT_SAVE[kit]}.${fmt}`;
+  const type = fmt === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  return new Response(plain, { headers: { 'content-type': type, 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
+}
+
 // ---------------------------------------------------------------- Routage
 const ROUTES = {
   '/api/lead': lead, '/api/demande': demande, '/api/auth/start': authStart, '/api/auth/verify': authVerify, '/api/auth/logout': logout, '/api/me': me,
   '/api/sim/open': simOpen, '/api/sim/save': simSave, '/api/sim/dossier': simDossier,
   '/api/checkout': checkout, '/api/checkout/confirm': confirm, '/api/stripe/webhook': webhook,
-  '/api/dossier': dossier, '/api/account/brand': brand, '/api/account/profile': profile,
+  '/api/dossier': dossier, '/api/account/brand': brand, '/api/account/profile': profile, '/api/kit/download': kitDownload,
 };
 
 export default {

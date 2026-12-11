@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /k/
+Disallow: /api/
+Disallow: /compte/
 
 Sitemap: https://www.malaheim.com/sitemap-index.xml

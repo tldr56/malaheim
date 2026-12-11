@@ -14,7 +14,7 @@ const { k } = Astro.props;
 const sw = SOFTWARE.find((s) => s.slug === k.sw)!;
 const title = `Kit Consultation ${k.code}`;
 const ready = Boolean(SITE.kitCheckoutUrl);
-const buyHref = SITE.kitCheckoutUrl || '/a-propos/#contact';
+const buyHref = SITE.kitCheckoutUrl ? `${SITE.kitCheckoutUrl}${SIM_LIST.find((m) => m.sw === k.sw)!.slug}` : '/a-propos/#contact';
 const check = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="5 12.5 10 17 19 7.5"></polyline></svg>';
 const dash = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="12" x2="18" y2="12"></line></svg>';
 
