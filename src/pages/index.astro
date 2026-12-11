@@ -95,7 +95,7 @@ const jsonLd = {
 ---
 <Base title="Accueil" description="MALAHEIM Consulting accompagne les PME et ETI dans le choix et le déploiement de leurs logiciels supply chain, à coût maîtrisé : simulation offerte, dossier de décision à 19 € HT, kits à 149 € HT, expert à l'heure." jsonLd={jsonLd} dockText="Un expert relit votre projet : 30 min offertes" dockCta="Réserver 30 min" dockHref={bookHref}>
 
-  <section id="orientation" class="hero" aria-labelledby="titre-accueil">
+  <section class="hero" aria-labelledby="titre-accueil">
     <div class="wrap hero-head">
       <p class="hero-k rise">Pour les PME et ETI</p>
       <h1 id="titre-accueil" class="hero-title rise d1">La méthode des grands projets, <span class="hero-em">au budget d’une PME.</span></h1>
@@ -115,7 +115,7 @@ const jsonLd = {
     </div>
 
     <div class="wrap">
-      <div class="stage">
+      <div class="stage" id="orientation">
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
         <div class="tiles" role="group" aria-label="Votre problème">
           <p class="tiles-k"><b>Quel est votre problème&#8239;?</b> Choisissez ce qui vous ressemble.</p>
@@ -726,7 +726,7 @@ const jsonLd = {
   .hero-lead { margin: 8px 0 0; max-width: 26em; font-size: clamp(19px, 2vw, 26px); line-height: 1.3; letter-spacing: -0.02em; color: var(--muted); font-weight: 500; }
 
   /* La scène : un objet noir, comme un produit posé */
-  .stage { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; padding: 36px; border-radius: 36px; background: #000; color: #fff; animation: zoom 1.6s var(--ease) .25s both; }
+  .stage { scroll-margin-top: 84px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; padding: 36px; border-radius: 36px; background: #000; color: #fff; animation: zoom 1.6s var(--ease) .25s both; }
   .glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
   .glow i { position: absolute; border-radius: 50%; opacity: .55; }
   .glow i:nth-child(1) { width: 620px; height: 620px; right: -120px; top: -220px; background: radial-gradient(circle, #2448f5 0%, transparent 65%); animation: drift 18s ease-in-out infinite alternate; }
