@@ -68,7 +68,7 @@ const proofs = [
 ];
 
 const why = [
-  { t: 'Indépendant', d: 'Aucun éditeur ne paie pour être cité ou recommandé. Vos données ne sont transmises à personne.' },
+  { t: 'Indépendant', d: 'Aucun éditeur ne paie pour être cité ou recommandé. Vos données restent confidentielles.' },
   { t: 'Né du terrain', d: 'Une expertise forgée dans le conseil, la logistique, l’industrie et la banque, sur des projets WMS, automatisation, ERP et données.' },
   { t: 'Méthodique', d: 'Exigences priorisées, démonstrations sur vos données, recette centrée sur les exceptions : la méthode des grands projets, à votre échelle.' },
   { t: 'Au juste prix', d: `Un kit à ${SITE.kitPrice}, une relecture à ${SITE.reviewPrice}, un expert ${SITE.hourlyFrom} de l'heure, des missions au forfait. Vous payez ce que vous utilisez.` },
@@ -80,7 +80,7 @@ const faq = [
   { q: "Je ne sais pas de quel logiciel j'ai besoin. Par où commencer ?", a: "Sélectionnez, en haut de cette page, la situation qui correspond le mieux à la vôtre. Si plusieurs vous concernent, choisissez la dernière proposition : un appel gratuit de 30 minutes suffit pour identifier le premier chantier." },
   { q: 'Malaheim peut-il accompagner mon entreprise ?', a: "Oui. L'offre est pensée pour les PME et ETI, et s'adapte aussi aux plus petites structures comme aux groupes, partout en France et à distance, en français ou en anglais. Vous ne payez que ce qui vous est utile : le kit si vous avancez seul, la relecture pour un second avis, un expert à l'heure pour un besoin précis, ou une mission au forfait pour un projet complet." },
   { q: "Combien coûte l'accompagnement ?", a: `Le kit coûte ${SITE.kitPrice}. La relecture de votre cahier des charges coûte ${SITE.reviewPrice}, prix du kit déduit. Au-delà, les missions d'accompagnement (cadrage, consultation, recette) sont proposées au forfait, avec un devis écrit avant de commencer. Pour un besoin ponctuel, l'expert intervient à l'heure, ${SITE.hourlyFrom}.` },
-  { q: 'Vos recommandations sont-elles indépendantes ?', a: "Oui. Aucun éditeur ne paie pour être cité ou recommandé, et aucune donnée n'est transmise à des éditeurs ou des intégrateurs." },
+  { q: 'Vos recommandations sont-elles indépendantes ?', a: "Oui. Aucun éditeur ne paie pour être cité ou recommandé, et vos données restent confidentielles : elles ne sont jamais transmises à des éditeurs ou à des intégrateurs." },
   { q: 'Les chiffres sont-ils fiables ?', a: "Ce sont des ordres de grandeur issus de sources publiées, citées sur chaque page. Ils servent à cadrer un budget, pas à remplacer un devis." },
   { q: 'Que se passe-t-il si un kit ne correspond pas à mon besoin ?', a: "Vous en consultez le contenu avant l'achat : chaque page kit détaille le contenu étape par étape, avec un extrait réel des exigences. Le kit étant un fichier livré immédiatement, il n'est pas remboursé ; s'il comporte une erreur ou un défaut, nous le corrigeons ou le remboursons." },
 ];
@@ -476,8 +476,8 @@ const jsonLd = {
     const hw = k('hist'); hw.classList.toggle('still', !animate); hw.innerHTML = histSvg(L);
     const who = vals && Object.keys(vals).length ? 'selon vos réglages' : `profil type : ${k('time').dataset.prof || ''}`;
     const msT = ms < 1 ? 'moins de 1' : String(Math.round(ms));
-    k('time').textContent = `${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms, ${who}.`;
-    const lg = document.getElementById('fl-legend'); if (lg && !box.hidden) lg.textContent = `${m.code} : ${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} ms`;
+    k('time').textContent = `${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} millisecondes, ${who}.`;
+    const lg = document.getElementById('fl-legend'); if (lg && !box.hidden) lg.textContent = `${m.code} : ${L.n.toLocaleString('fr-FR')} scénarios calculés en ${msT} millisecondes`;
     if (animate && !reduceM) {
       const run = k('run'); const t1 = performance.now();
       const f = (now: number) => { const p = Math.min(1, (now - t1) / 850); run.textContent = Math.round(L.n * (1 - Math.pow(1 - p, 2))).toLocaleString('fr-FR'); if (p < 1) requestAnimationFrame(f); };
@@ -523,7 +523,7 @@ const jsonLd = {
       $i('ms-mkt').textContent = `9 fois sur 10 : ${money(mc.budget.p90)}`;
       const lab = $i('ms-mkt'); const lw = lab.offsetWidth; const W = rainV.width();
       lab.style.transform = `translateX(${x90 + 8 + lw > W ? -lw - 8 : 8}px)`;
-      $i('ms-time').textContent = `${mc.n.toLocaleString('fr-FR')} scénarios recalculés en ${ms < 1 ? 'moins de 1' : Math.round(ms)} ms dans votre navigateur`;
+      $i('ms-time').textContent = `${mc.n.toLocaleString('fr-FR')} scénarios recalculés en ${ms < 1 ? 'moins de 1' : Math.round(ms)} millisecondes dans votre navigateur`;
       const cols = ['#2448f5', '#6f8bff', '#a9b8ff', '#d7defd', '#8e8e93', '#48484a', '#c7c7cc'];
       const parts = r.parts.filter((p: any) => p[1] > 0);
       $i('ms-bar').innerHTML = parts.map((p: any, n: number) => `<span title="${p[0]}" style="width:${((p[1] / r.initial) * 100).toFixed(2)}%;background:${cols[n % cols.length]}"></span>`).join('');

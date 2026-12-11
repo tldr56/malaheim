@@ -229,7 +229,7 @@ const H = model.horizon;
           <div class="sx-hp" aria-hidden="true"><label for="g-web">Site web</label><input id="g-web" name="website" tabindex="-1" autocomplete="off" /></div>
           <ul class="sx-gtrust">
             <li>Ni nom d’entreprise ni numéro de téléphone ne sont demandés</li>
-            <li>Vos réponses restent privées, jamais transmises aux éditeurs</li>
+            <li>Vos réponses restent confidentielles et ne sont jamais transmises aux éditeurs</li>
             <li>Aucun mot de passe : un code à 6 chiffres envoyé par e-mail</li>
           </ul>
           <label class="sx-gopt"><input id="g-optin" type="checkbox" /><span>Recevoir les nouveaux guides et simulateurs, une à deux fois par mois</span></label>
@@ -564,7 +564,7 @@ const H = model.horizon;
     $('r-rmk').style.transform = `translateX(${x}px)`;
     const lab = $('r-rmkt'); lab.textContent = `9 fois sur 10 : ${money(r.mc.budget.p90)}`;
     lab.style.transform = `translateX(${x + 8 + lab.offsetWidth > W ? -lab.offsetWidth - 8 : 8}px)`;
-    $('r-rt').textContent = `calculés en ${calcMs < 1 ? 'moins de 1' : Math.round(calcMs)} ms`;
+    $('r-rt').textContent = `calculés en ${calcMs < 1 ? 'moins de 1' : Math.round(calcMs)} millisecondes`;
     const rg = document.getElementById('r-ring');
     if (rg && vd) {
       const pn = Math.round(r.mc.pWithin * 100); const vdBox = document.getElementById('r-vd');
