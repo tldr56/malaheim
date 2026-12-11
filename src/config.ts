@@ -63,7 +63,7 @@ export const SOFTWARE = [
   },
   {
     slug: 'oms', code: 'OMS', name: 'Gestion des commandes omnicanal', long: 'OMS, logiciel de gestion des commandes',
-    problem: 'Je vends sur plusieurs canaux et je promets mal les délais ou le stock disponible',
+    problem: 'Je vends sur plusieurs canaux et je ne suis pas en mesure de garantir les délais ni le stock disponible',
     does: 'Centralise les commandes de tous les canaux et choisit d’où servir chacune',
     budget: 'Sur devis, abonnement le plus souvent', delay: '6 semaines à 12 mois', status: 'kit',
   },
